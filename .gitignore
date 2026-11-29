@@ -1,0 +1,24 @@
+# macOS / Finder
+.DS_Store
+
+# 个人输入与输出媒体文件（避免上传隐私照片与视频）
+input/
+output/
+
+# Python 虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+
+# 编译产物与临时文件
+*.app/
+*.dmg
+*.zip
+*.pvt/
+*.heic
+*.HEIC
+*.mov
+*.MOV
+*.mp4
+*.log
+tmp/

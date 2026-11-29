@@ -1,0 +1,4 @@
+interface:
+  display_name: "Make Live Photo"
+  short_description: "Build Apple Live Photos from images or video"
+  default_prompt: "Use $make-live-photo to turn still images or one video into an Apple Live Photo pair."
