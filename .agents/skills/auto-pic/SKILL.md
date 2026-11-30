@@ -6,6 +6,14 @@ description: >-
 
 # AutoPic (`auto-pic`) — 对话一键生图转实况
 
+## 🔴 硬性约束：生成媒体绝不进 Git
+
+- **禁止**把任何生成/中间图片、`.heic`、`.mov`、`.mp4` 提交或推送到仓库。这些文件体积巨大，会让仓库膨胀失控。
+- **禁止**在本 Skill 的任何步骤中执行 `git add` / `git commit` / `git push`（用户明确要求同步模板库时除外，且必须逐文件确认只含 `templates/` 下的参考图与配置）。
+- WorkBuddy 的 `ImageGen` 默认输出目录是工作区根下的 `generated-images/`，**该目录不是天然被忽略的**。调用时**必须显式传入** `output_dir`，指向 `<REPO_ROOT>/input/autopic_<日期>/`（已被 `.gitignore` 忽略）或仓库外的临时目录，绝不依赖默认值。
+- 转实况的输出目录固定使用 `<REPO_ROOT>/output/autopic_<日期>/`（已被 `.gitignore` 忽略）。
+- 若发现 `git status` 中出现任何 `generated-images/`、`.jpg`、`.png`、`.heic`、`.mov` 等未跟踪媒体，先确认它属于 `templates/` 参考图（有意入库）还是生成物；生成物一律排除，**不要使用 `git add .` / `git add -A`**。
+
 无需配置外部生图 API Key：直接利用对话内置 `image-generator` 基于仓库 `templates/` 生成贴近真实手机随手拍的图片，再调用本地 Swift CLI 复用 `LivePhotoMaker` 核心渲染与封装管线，自动产出符合小红书规范的 Apple Live Photo（`.heic` + `.mov`）。
 
 ## 仓库路径约定
@@ -57,6 +65,7 @@ description: >-
   - `input_fidelity`: `high`（尽量贴近原图，只替换菜式/穿搭等可变部分）。
   - `size`: `1024x1536`（约 3:4 竖版，符合小红书规格）。
   - `quality`: `high`；`prompt`：由 `image_generator_brief` 展开的完整描述。
+  - `output_dir`: **必填**，设为 `<REPO_ROOT>/input/autopic_$(date +%Y%m%d)/`（已忽略）或仓库外临时目录；绝不省略，否则图片会落到工作区根 `generated-images/` 并可能被误提交。
 - 强调：保持 iPhone 日常随手拍质感，不要商业棚拍光、不要画面中出现文字/水印/多余畸变餐具或手指。
 - 多张任务可并发调用 `DeferExecuteTool`；记录每张返回图片的绝对路径。
 

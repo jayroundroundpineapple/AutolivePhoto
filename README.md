@@ -56,6 +56,7 @@ python3 make-live-photo/scripts/make_live_photo.py \
 
 - **在 Antigravity 当前仓库工作区使用**：拉取仓库并打开本目录即可自动识别 `/auto-pic`（也可直接说“用 `/autoPic` 随机出 2 张减脂餐实况”）。
 - **在 WorkBuddy 中使用**：WorkBuddy 只读取 `~/.workbuddy/skills/`（用户级）或 `<项目>/.workbuddy/skills/`（项目级）下的 Skill，**不读取 `.agents/skills/` 或 `~/.gemini/config/skills/`**。本仓库已提供项目级链接 `.workbuddy/skills/auto-pic -> ../../.agents/skills/auto-pic`，用 WorkBuddy 打开本仓库后新开一个会话即可识别 `/auto-pic`。
+- **⚠️ 生成媒体绝不入库**：Skill 产出的中间图与实况图只会写入已被忽略的 `input/`、`output/`（或仓库外临时目录），`generated-images/` 也已在 `.gitignore` 兜底。**不要使用 `git add .` / `git add -A`，不要提交或推送生成图**，否则仓库体积会失控。需要同步的只有代码、文档和 `templates/` 下的模板参考图。
 - **无工作区全局使用（新电脑只需跑一次）**：
   ```bash
   ./.agents/skills/auto-pic/scripts/install_global.sh

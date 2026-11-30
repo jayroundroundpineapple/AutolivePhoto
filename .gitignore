@@ -5,6 +5,9 @@
 input/
 output/
 
+# 生图工具默认落盘目录兜底（禁止生成图进仓库；Skill 内也会显式指定 output_dir）
+generated-images/
+
 # Python 虚拟环境与缓存
 .venv/
 __pycache__/
