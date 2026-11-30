@@ -69,11 +69,16 @@ description: >-
 - 强调：保持 iPhone 日常随手拍质感，不要商业棚拍光、不要画面中出现文字/水印/多余畸变餐具或手指。
 - 多张任务可并发调用 `DeferExecuteTool`；记录每张返回图片的绝对路径。
 
-**B. Antigravity / Gemini 宿主（原工作流）**
+**B. Antigravity 宿主（子代理生图）**
 - 使用 `invoke_subagent` 调用 `image-generator`（多个任务可并发调用）：
   - 在 `Prompt` 中明确提供：`reference_image_path` 绝对路径（要求以该参考图为底图做局部替换编辑，严格保留参考图中的背景、桌面/托盘/镜面、周围物体、镜头角度与真实室内光线）、`image_generator_brief` 以及 `aspect_ratio`（通常为 `3:4`）。
   - 强调：保持 iPhone 日常随手拍质感，不要商业棚拍光、不要画面中出现文字/水印/多余畸变餐具或手指。
 - 等待 `image-generator` 返回生成后的图片文件绝对路径。
+
+**C. Gemini 对话宿主（内置生图工具）**
+- 先查看模板参考图（`reference_image_path`），准确提取固定桌面/托盘/镜面、周围物品、机位角度与室内自然光质感。
+- 直接调用内置生图工具（`aspect_ratio: "3:4"`），结合 `image_generator_brief` 生成贴近参考图环境与 iPhone 随手拍质感的新图片（无文字、无水印、无商业棚拍光、餐具和手部自然）。
+- 在对话中直接展示生成图供用户确认或保存；如需继续转实况，可让用户保存图片到 `<REPO_ROOT>/input/autopic_<日期>/` 后进入第 3 步。
 
 ### 3. 调用 `run_auto_live.sh` 一键转为实况照片
 
@@ -101,6 +106,7 @@ description: >-
   ```
 - 如果用户明确要求**直接存入系统「照片」App**，额外加上 `--to-photos` 参数（首次运行可能需要授予终端/辅助程序访问「照片」权限）。
 - 支持的 `--motion`：`handheld`、`focus_pull`、`steaming`、`zoom_in`、`sunlight`、`dolly_hold`。
+- **沙盒环境兜底**：若宿主沙盒禁用了 macOS Metal / VideoToolbox 硬件编码导致 `run_auto_live.sh` 报 `Failed to render video frame` 或 `Cannot Encode`，不要重复重试；直接提供完整的单行命令让用户在本机终端执行即可生成 `.heic` + `.mov`。
 
 ### 4. 检查输出并回复用户
 
