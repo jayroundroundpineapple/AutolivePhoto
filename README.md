@@ -54,10 +54,12 @@ python3 make-live-photo/scripts/make_live_photo.py \
 
 仓库内置 `.agents/skills/auto-pic/` Skill，可直接利用 Antigravity 对话内置生图能力（无需自备外部生图 API Key）配合 `templates/` 模板库自动出图并转为小红书规格实况照片。
 
-- **在当前仓库工作区使用**：拉取仓库并在 Antigravity 打开本目录即可自动识别 `/auto-pic`（也可直接说“用 `/autoPic` 随机出 2 张减脂餐实况”）。
+- **在 Antigravity 当前仓库工作区使用**：拉取仓库并打开本目录即可自动识别 `/auto-pic`（也可直接说“用 `/autoPic` 随机出 2 张减脂餐实况”）。
+- **在 WorkBuddy 中使用**：WorkBuddy 只读取 `~/.workbuddy/skills/`（用户级）或 `<项目>/.workbuddy/skills/`（项目级）下的 Skill，**不读取 `.agents/skills/` 或 `~/.gemini/config/skills/`**。本仓库已提供项目级链接 `.workbuddy/skills/auto-pic -> ../../.agents/skills/auto-pic`，用 WorkBuddy 打开本仓库后新开一个会话即可识别 `/auto-pic`。
 - **无工作区全局使用（新电脑只需跑一次）**：
   ```bash
   ./.agents/skills/auto-pic/scripts/install_global.sh
   ```
+  该脚本会同时链接到 `~/.gemini/config/skills/auto-pic`（Gemini/Antigravity）和 `~/.workbuddy/skills/auto-pic`（WorkBuddy）。安装后需重启/新开会话才能出现在 Skill 列表中。
 
 详细参数说明请参考 [`make-live-photo/README.zh-CN.md`](make-live-photo/README.zh-CN.md)、[`live-photo-maker/README.md`](live-photo-maker/README.md) 与 [`.agents/skills/auto-pic/SKILL.md`](.agents/skills/auto-pic/SKILL.md)。

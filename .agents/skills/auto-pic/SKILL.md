@@ -10,7 +10,7 @@ description: >-
 
 ## 仓库路径约定
 
-定位到包含 `.agents/skills/auto-pic/SKILL.md` 与 `templates/` 的仓库根目录（当前仓库位于工作区根目录，或当无工作区时通过 `SKILL.md` 所在目录上溯 3 级找到仓库根 `<REPO_ROOT>`）。
+定位到包含 `templates/` 的仓库根目录 `<REPO_ROOT>`。当前仓库一般就是工作区根目录；若不确定，从本 `SKILL.md` 所在目录上溯 3 级即可（无论从 `.agents/skills/auto-pic/` 还是 WorkBuddy 的 `.workbuddy/skills/auto-pic/` 进入，层级深度相同）。所有脚本路径统一使用 `<REPO_ROOT>/.agents/skills/auto-pic/scripts/...`。
 
 ## 工作流与 5 种触发模式
 
@@ -44,11 +44,23 @@ description: >-
     2. 调用 [save_template.py](scripts/save_template.py) 入库到 `templates/<category_id>/<template_id>/`，如是新分类会自动注册到 `templates/categories.json` 并可顺手补几条专属灵感词条到 `templates/<category_id>/pool.json`。
     3. 向用户确认新模板已入库，提示随时可以 `git push` 同步到另一台电脑。
 
-### 2. 调用 `image-generator` 生图
+### 2. 生图（按当前宿主选择调用方式）
 
 阅读 [prompt_templates.md](references/prompt_templates.md) 确保遵守真实手机拍质感与小红书合规规范。
 
 对 `pick_random.py` 返回的每一条待生图任务：
+
+**A. WorkBuddy 宿主（`/auto-pic` 在 WorkBuddy 中触发时）**
+- 先用 `ToolSearch(tool_names=["ImageGen"])` 加载工具 schema，再通过 `DeferExecuteTool` 调用 `ImageGen`。**调用前必须先告知用户生图会额外消耗积分（单张约 5–10 credits），获得继续确认后再执行。**
+- 关键参数：
+  - `image1`：模板参考图的绝对路径（来自 `pick_random.py` 返回的任务），走图生图局部编辑，严格保留参考图背景、桌面/托盘/镜面、周围物体、镜头角度与真实室内光线。
+  - `input_fidelity`: `high`（尽量贴近原图，只替换菜式/穿搭等可变部分）。
+  - `size`: `1024x1536`（约 3:4 竖版，符合小红书规格）。
+  - `quality`: `high`；`prompt`：由 `image_generator_brief` 展开的完整描述。
+- 强调：保持 iPhone 日常随手拍质感，不要商业棚拍光、不要画面中出现文字/水印/多余畸变餐具或手指。
+- 多张任务可并发调用 `DeferExecuteTool`；记录每张返回图片的绝对路径。
+
+**B. Antigravity / Gemini 宿主（原工作流）**
 - 使用 `invoke_subagent` 调用 `image-generator`（多个任务可并发调用）：
   - 在 `Prompt` 中明确提供：`reference_image_path` 绝对路径（要求以该参考图为底图做局部替换编辑，严格保留参考图中的背景、桌面/托盘/镜面、周围物体、镜头角度与真实室内光线）、`image_generator_brief` 以及 `aspect_ratio`（通常为 `3:4`）。
   - 强调：保持 iPhone 日常随手拍质感，不要商业棚拍光、不要画面中出现文字/水印/多余畸变餐具或手指。
@@ -83,7 +95,7 @@ description: >-
 
 ### 4. 检查输出并回复用户
 
-- 用 `read_file` 抽检生成的静态图效果（确认没有明显穿帮、畸形筷子/手指、假字水印；若明显失真则重跑该张 `image-generator` 再转实况）。
+- 抽检生成的静态图效果：WorkBuddy 用 `ViewImage`（Antigravity 用 `read_file`），确认没有明显穿帮、畸形筷子/手指、假字水印；若明显失真则重跑该张生图任务再转实况。
 - 核对 `run_auto_live.sh` 返回的 JSON 结果，确认每对 `.heic` + `.mov` 均已生成（`2.5s ≤ 2.8s`、H.264 720p）。
 - 向用户展示：
   1. 用了哪套场景模板、抽中/搭配了什么内容、匹配了什么实况动效；
