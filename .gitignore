@@ -25,3 +25,6 @@ __pycache__/
 *.mp4
 *.log
 tmp/
+
+# WorkBuddy 本地会话记忆（仅保留 .workbuddy/skills/ 入库）
+.workbuddy/memory/
