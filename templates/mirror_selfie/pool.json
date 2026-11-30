@@ -1,0 +1,30 @@
+[
+  {
+    "id": "selfie_commute_minimal",
+    "title": "早八极简通勤穿搭",
+    "promptText": "简约白色修身短袖配浅蓝高腰直筒牛仔裤，外搭一件轻薄米色针织开衫，单肩背帆布托特包，自然随性站姿单手拿手机对镜拍",
+    "tags": ["通勤", "早八", "简约"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "selfie_pilates_athleisure",
+    "title": "轻运动显瘦普拉提风",
+    "promptText": "炭灰色修身运动短款上衣配高腰黑色鲨鱼裤，外搭宽松浅灰连帽拉链卫衣敞开穿，自然松弛站姿对镜抓拍",
+    "tags": ["运动", "减脂打卡", "显瘦"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "selfie_cozy_homewear",
+    "title": "居家松弛感针织套装",
+    "promptText": "燕麦色柔软针织开衫配同色系垂感阔腿休闲裤，头发自然披散，轻松居家对镜打卡姿态",
+    "tags": ["居家", "轻养生", "舒适"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "selfie_clean_fit_blazer",
+    "title": "微胖/大基数显瘦深色西装外套",
+    "promptText": "黑色垂感宽松西装外套敞开，内搭简洁白色长款背心与高腰垂坠黑色直筒裤，利落显瘦线条，自然站姿对镜拍",
+    "tags": ["显瘦", "大基数", "职场"],
+    "suggestSteaming": false
+  }
+]

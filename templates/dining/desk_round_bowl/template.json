@@ -1,0 +1,16 @@
+{
+  "id": "desk_round_bowl",
+  "name": "工位圆碗轻食餐",
+  "categoryId": "dining",
+  "sceneTag": "工位",
+  "referenceImages": ["reference.jpg"],
+  "lockedElements": "Keep the white office desk surface, the black laptop on a silver aluminum stand at the top edge, the clear round plastic lid placed on the upper-left desk area, the round kraft paper bowl, and casual smartphone overhead office lighting.",
+  "variableRules": "Replace the food inside the round kraft paper bowl (proteins, blanched greens, egg/toppings, and rice/grain base beneath). Slight natural variation in bowl content arrangement is welcome while keeping the bowl, lid, desk, and laptop stand consistent.",
+  "containerRule": "Keep the single round kraft paper bowl on the white office desk with the clear lid nearby.",
+  "preferredMotionTemplate": "focus_pull",
+  "aspectRatio": "3:4",
+  "allowMultiContainer": false,
+  "minContainers": 1,
+  "maxContainers": 1,
+  "createdAt": "2026-11-30T17:15:00Z"
+}

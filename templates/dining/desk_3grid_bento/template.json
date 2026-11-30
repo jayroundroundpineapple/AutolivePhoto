@@ -1,0 +1,16 @@
+{
+  "id": "desk_3grid_bento",
+  "name": "工位三格快餐盒",
+  "categoryId": "dining",
+  "sceneTag": "工位",
+  "referenceImages": ["reference.jpg"],
+  "lockedElements": "Keep the white office desk surface, the black mechanical keyboard and black ThinkPad laptop edge at the top, the yellow plastic takeout bag tucked under the container, the cream-colored 3-compartment disposable bento box, and natural indoor office lighting.",
+  "variableRules": "Replace only the food inside the 3 compartments of the bento box (two savory dishes on the left compartments and rice/mixed grains on the right compartment). Keep authentic takeout texture and natural oil/sauce shine without making it look like studio food photography.",
+  "containerRule": "Strictly preserve the single 3-compartment cream bento box resting on the yellow takeout bag.",
+  "preferredMotionTemplate": "handheld",
+  "aspectRatio": "3:4",
+  "allowMultiContainer": false,
+  "minContainers": 1,
+  "maxContainers": 1,
+  "createdAt": "2026-11-30T17:15:00Z"
+}

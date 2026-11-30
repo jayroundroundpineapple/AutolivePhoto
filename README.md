@@ -6,10 +6,13 @@ macOS 环境下用于将图片 / 视频转换为 **Apple Live Photo（iPhone 实
 
 ```text
 .
-├── live-photo-maker/   # macOS 原生 Swift 桌面应用（视频转 Live Photo，内置小红书预设）
-├── make-live-photo/    # Python + AVFoundation 实况图转换工具 / Skill（图集或视频转 Live Photo）
-├── input/              # 本地输入素材目录（已加入 .gitignore）
-└── output/             # 本地导出实况图目录（已加入 .gitignore）
+├── .agents/skills/auto-pic/ # 对话一键生图转实况 Skill（/auto-pic，无需 API Key）
+├── live-photo-maker/        # macOS 原生 Swift 桌面应用（支持视频与静态图 6 款模板）
+├── make-live-photo/         # Python + AVFoundation 实况图转换工具 / Skill（图集或视频转 Live Photo）
+├── templates/               # 共享场景底图模板库、分类配置与灵感池（随 Git 同步）
+├── docs/                    # 需求文档（PRD）
+├── input/                   # 本地输入素材目录（已加入 .gitignore）
+└── output/                  # 本地导出实况图目录（已加入 .gitignore）
 ```
 
 ## 上游项目与致谢
@@ -47,4 +50,14 @@ python3 make-live-photo/scripts/make_live_photo.py \
   --name demo-live
 ```
 
-详细参数说明请参考 [`make-live-photo/README.zh-CN.md`](make-live-photo/README.zh-CN.md) 与 [`live-photo-maker/README.md`](live-photo-maker/README.md)。
+### 3. 对话一键生图转实况 Skill（`/auto-pic`）
+
+仓库内置 `.agents/skills/auto-pic/` Skill，可直接利用 Antigravity 对话内置生图能力（无需自备外部生图 API Key）配合 `templates/` 模板库自动出图并转为小红书规格实况照片。
+
+- **在当前仓库工作区使用**：拉取仓库并在 Antigravity 打开本目录即可自动识别 `/auto-pic`（也可直接说“用 `/autoPic` 随机出 2 张减脂餐实况”）。
+- **无工作区全局使用（新电脑只需跑一次）**：
+  ```bash
+  ./.agents/skills/auto-pic/scripts/install_global.sh
+  ```
+
+详细参数说明请参考 [`make-live-photo/README.zh-CN.md`](make-live-photo/README.zh-CN.md)、[`live-photo-maker/README.md`](live-photo-maker/README.md) 与 [`.agents/skills/auto-pic/SKILL.md`](.agents/skills/auto-pic/SKILL.md)。

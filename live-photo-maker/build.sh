@@ -34,14 +34,20 @@ swiftc \
   LivePhotoMaker/Models/FileQueueItem.swift \
   LivePhotoMaker/Models/SavedPreset.swift \
   LivePhotoMaker/Models/ImageMotionTemplate.swift \
+  LivePhotoMaker/Models/SceneTemplate.swift \
+  LivePhotoMaker/Models/RecipePool.swift \
+  LivePhotoMaker/Models/BatchImageCandidate.swift \
   LivePhotoMaker/Services/VideoProcessor.swift \
   LivePhotoMaker/Services/LivePhotoCreator.swift \
   LivePhotoMaker/Services/ImageLiveRenderer.swift \
   LivePhotoMaker/Services/GeminiVideoService.swift \
+  LivePhotoMaker/Services/GeminiImageService.swift \
+  LivePhotoMaker/Services/SceneTemplateStore.swift \
   LivePhotoMaker/Views/VideoPlayerView.swift \
   LivePhotoMaker/Views/TimelineView.swift \
   LivePhotoMaker/Views/SidebarView.swift \
   LivePhotoMaker/Views/ImageTemplatesPanel.swift \
+  LivePhotoMaker/Views/SceneAutomationView.swift \
   LivePhotoMaker/Views/ColorGradePanel.swift \
   LivePhotoMaker/Views/ExportSettingsPanel.swift \
   LivePhotoMaker/Views/ExportActionsBar.swift \

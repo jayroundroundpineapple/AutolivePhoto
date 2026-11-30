@@ -206,6 +206,41 @@ final class L10n: ObservableObject {
         t("全套 \(count) 个实况模板已存入相册！", "Saved all \(count) Live Photos to Photos!")
     }
 
+    // Automation Mode (AI Scene Templates + User Photos -> Live Photos)
+    var workModeSingleMedia: String     { t("单素材精修", "Single Media") }
+    var workModeAutomation: String      { t("自动化出图转实况", "AI & Batch Live") }
+    var sourceSelectionTitle: String    { t("图片来源（可多选）", "Image Sources (Multi-select)") }
+    var sourceUseAIToggle: String       { t("AI 模板生图", "AI Scene Generate") }
+    var sourceUseLocalToggle: String    { t("使用我自己的图片", "Use My Photos") }
+    var sceneTemplatesTitle: String     { t("场景生图模板库", "Scene Templates") }
+    var newCategoryButton: String       { t("新建分类", "New Category") }
+    var newTemplateFromPhoto: String    { t("从照片新建模板", "New from Photo") }
+    var selectTemplatesDir: String      { t("模板库目录", "Templates Dir") }
+    var recipePoolTitle: String         { t("菜谱灵感池 & 生图内容", "Meal Ideas & Prompt") }
+    var randomRecipesButton: String     { t("随机抽菜", "Random Ideas") }
+    var customDishPlaceholder: String   { t("可选：手写想换的菜式/微调要求（留空则按所抽灵感或默认搭配）...", "Optional: custom dish/changes (leave blank to use random idea)…") }
+    var aiCountLabel: String            { t("AI 生成张数:", "AI Count:") }
+    var myPhotosPoolTitle: String       { t("我的实拍图片池（支持多选）", "My Photos Pool (Multi-select)") }
+    var addMyPhotosButton: String       { t("选择多张图片", "Add Photos") }
+    var clearMyPhotosButton: String     { t("清空", "Clear") }
+    var saveAsTemplateShort: String     { t("存为模板", "Save Template") }
+    var motionStrategyLabel: String     { t("实况动效:", "Live Motion:") }
+    var reviewBeforeLiveLabel: String   { t("生图/汇总后先确认，再转实况", "Review images before converting to Live Photos") }
+    var runAutomationExport: String     { t("一键生成实况并导出", "Auto Generate & Export") }
+    var runAutomationPhotos: String     { t("一键生成并存入相册", "Auto Generate to Photos") }
+    var confirmConvertExport: String    { t("确认全部转为实况并导出", "Convert All & Export") }
+    var confirmConvertPhotos: String    { t("确认全部转为实况存相册", "Convert All to Photos") }
+    var rerollImageButton: String       { t("重抽", "Reroll") }
+    var previewLiveButton: String       { t("预览实况", "Preview Live") }
+    var templateEditorTitleNew: String  { t("从照片创建场景模板", "New Scene Template from Photo") }
+    var templateEditorTitleEdit: String { t("编辑场景模板", "Edit Scene Template") }
+    var aiAnalyzePhotoButton: String    { t("AI 自动分析固定/可变规则", "AI Analyze Rules") }
+    var statusGeneratingAIImage: String { t("正在用模板生成图片...", "Generating image from template…") }
+    var statusCandidatesReady: String   { t("待转实况图片已就绪，可逐张确认或直接转换", "Candidates ready for review or conversion.") }
+    func statusAutoProgress(_ done: Int, _ total: Int, _ label: String) -> String {
+        t("进度 \(done)/\(total)：\(label)", "Step \(done)/\(total): \(label)")
+    }
+
     func toggleLanguage() {
         lang = lang == .zh ? .en : .zh
     }

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "dining",
+    "nameZh": "饮食模板",
+    "nameEn": "Dining",
+    "iconName": "fork.knife",
+    "sortOrder": 0
+  },
+  {
+    "id": "mirror_selfie",
+    "nameZh": "对镜自拍",
+    "nameEn": "Mirror Selfie",
+    "iconName": "person.crop.rectangle",
+    "sortOrder": 1
+  }
+]

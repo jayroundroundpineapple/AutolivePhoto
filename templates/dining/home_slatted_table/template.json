@@ -1,0 +1,16 @@
+{
+  "id": "home_slatted_table",
+  "name": "居家黑条纹桌家常餐",
+  "categoryId": "dining",
+  "sceneTag": "居家",
+  "referenceImages": ["reference.jpg"],
+  "lockedElements": "Keep the black slatted folding dining table, the light textured wall at the top, the green tissue box in the upper background, the realistic home lighting, and authentic smartphone snapshot look.",
+  "variableRules": "Change the dishes inside the cookware/bowl freely. Slightly vary the placement of the white ceramic bowl and stainless-steel chopsticks naturally. Depending on the meal requested, either use ONLY ONE white ceramic bowl on the dark slatted table OR keep both the white bowl and the small stainless-steel pot.",
+  "containerRule": "Flexible container count (1 to 2 vessels): may contain just 1 white ceramic bowl with chopsticks, or 1 white ceramic bowl plus 1 small stainless-steel cooking pot with a spoon.",
+  "preferredMotionTemplate": "steaming",
+  "aspectRatio": "3:4",
+  "allowMultiContainer": true,
+  "minContainers": 1,
+  "maxContainers": 2,
+  "createdAt": "2026-11-30T17:15:00Z"
+}

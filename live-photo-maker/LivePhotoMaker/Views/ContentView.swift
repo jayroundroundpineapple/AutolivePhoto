@@ -13,16 +13,18 @@ struct ContentView: View {
             VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
                 .ignoresSafeArea()
             HStack(spacing: 0) {
-                if !app.fileQueue.isEmpty {
+                if app.workMode == .singleMedia && !app.fileQueue.isEmpty {
                     SidebarView(app: app)
                     Divider().opacity(0.2)
                 }
                 mainEditingArea
             }
         }
-        .frame(minWidth: app.isPortraitVideo
-            ? (app.fileQueue.isEmpty ? 920 : 1120)
-            : (app.fileQueue.isEmpty ? 800 : 1000),
+        .frame(minWidth: app.workMode == .automation
+            ? 1040
+            : (app.isPortraitVideo
+                ? (app.fileQueue.isEmpty ? 920 : 1120)
+                : (app.fileQueue.isEmpty ? 800 : 1000)),
                minHeight: 700)
         .alert("Error", isPresented: $app.showError) { Button("OK") {} } message: { Text(app.errorMessage) }
         .onDrop(of: [.fileURL], isTargeted: $app.isDragOver) { app.handleDrop(providers: $0) }
@@ -35,7 +37,9 @@ struct ContentView: View {
     private var mainEditingArea: some View {
         VStack(spacing: 0) {
             topBar
-            if let player = app.player {
+            if app.workMode == .automation {
+                SceneAutomationView(app: app)
+            } else if let player = app.player {
                 if app.isPortraitVideo {
                     portraitLayout(player: player)
                 } else {
@@ -51,7 +55,16 @@ struct ContentView: View {
         HStack {
             Text("LivePhotoMaker")
                 .font(.system(size: 18, weight: .bold, design: .rounded))
-            if let url = app.videoURL {
+
+            Picker("", selection: $app.workMode) {
+                Text(l10n.workModeSingleMedia).tag(AppWorkMode.singleMedia)
+                Text(l10n.workModeAutomation).tag(AppWorkMode.automation)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 240)
+            .padding(.leading, 8)
+
+            if app.workMode == .singleMedia, let url = app.videoURL {
                 Text(url.lastPathComponent)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.secondary)
@@ -62,14 +75,14 @@ struct ContentView: View {
                     .overlay(Capsule().stroke(.white.opacity(0.1), lineWidth: 0.5))
             }
             Spacer()
-            if app.isImageMode {
+            if app.workMode == .singleMedia && app.isImageMode {
                 Label(l10n.imageBadge, systemImage: "livephoto")
                     .font(.system(size: 10, weight: .bold))
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(Color.accentColor.opacity(0.2))
                     .foregroundColor(.accentColor)
                     .clipShape(Capsule())
-            } else if app.processor.isHDR {
+            } else if app.workMode == .singleMedia && app.processor.isHDR {
                 Label(l10n.hdrBadge, systemImage: "sparkles.tv")
                     .font(.system(size: 10, weight: .bold))
                     .padding(.horizontal, 8).padding(.vertical, 4)
@@ -268,9 +281,17 @@ struct ContentView: View {
                 Text(l10n.dropSubtitle)
                     .font(.subheadline).foregroundColor(.secondary)
             }
-            Button(l10n.selectFile) { app.openVideoFile() }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .keyboardShortcut("o", modifiers: .command)
+            HStack(spacing: 12) {
+                Button(l10n.selectFile) { app.openVideoFile() }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .keyboardShortcut("o", modifiers: .command)
+                Button {
+                    app.workMode = .automation
+                } label: {
+                    Label(l10n.workModeAutomation, systemImage: "wand.and.stars")
+                }
+                .buttonStyle(.bordered).controlSize(.large)
+            }
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -1,0 +1,98 @@
+---
+name: auto-pic
+description: >-
+  Generate realistic Xiaohongshu-ready photos from scene templates or custom user copy (supporting one-click random templates, meals, or outfits, as well as user-provided photos) and convert them into Apple Live Photos (.heic + .mov) or save directly to macOS Photos. Use when the user invokes /autoPic, /auto-pic, or asks in chat to generate images and automatically turn them into Live Photos.
+---
+
+# AutoPic (`auto-pic`) — 对话一键生图转实况
+
+无需配置外部生图 API Key：直接利用对话内置 `image-generator` 基于仓库 `templates/` 生成贴近真实手机随手拍的图片，再调用本地 Swift CLI 复用 `LivePhotoMaker` 核心渲染与封装管线，自动产出符合小红书规范的 Apple Live Photo（`.heic` + `.mov`）。
+
+## 仓库路径约定
+
+定位到包含 `.agents/skills/auto-pic/SKILL.md` 与 `templates/` 的仓库根目录（当前仓库位于工作区根目录，或当无工作区时通过 `SKILL.md` 所在目录上溯 3 级找到仓库根 `<REPO_ROOT>`）。
+
+## 工作流与 5 种触发模式
+
+### 1. 读取需求并调度 `pick_random.py`
+
+根据用户话术判定模式，先调用 [pick_random.py](scripts/pick_random.py) 获取动态扫描后的模板与组合（不要写死模板列表或菜单）：
+
+- **查看现有分类与模板**：
+  ```bash
+  python3 "<REPO_ROOT>/.agents/skills/auto-pic/scripts/pick_random.py" --list
+  ```
+- **模式 A（指定文案/菜谱 + 指定模板）**：
+  ```bash
+  python3 "<REPO_ROOT>/.agents/skills/auto-pic/scripts/pick_random.py" \
+    --template "<模板id或关键词>" \
+    --custom-prompt "<用户描述的菜式或穿搭变化>" \
+    --count 1
+  ```
+- **模式 B（一键全随机：随机模板 + 随机食材 / 随机穿搭）**：
+  ```bash
+  python3 "<REPO_ROOT>/.agents/skills/auto-pic/scripts/pick_random.py" \
+    --category "<dining | mirror_selfie | any>" \
+    --count "<用户指定张数，默认 1>"
+  ```
+  可附加 `--tag "<食堂|工位|居家|热汤|单碗|通勤...>"` 进一步收窄场景。
+- **模式 C（用户自带图片 / 混合模式）**：
+  - 用户直接发送的本地图片无需生图，可直接记录路径进入第 3 步；若同时要求“再按模板补几张”，对补充部分执行模式 A/B 生成。
+- **模式 D（用户发照片要求存为新模板）**：
+  - 用户上传图片并说“把这张存成模板 / 新建某某分类模板”时：
+    1. 仔细查看用户上传图片，提取 `lockedElements`（固定背景/桌面/镜子/托盘/光线角度）、`variableRules`（可替换菜式或穿搭、微调摆放）、`containerRule`（及是否允许容器数量 `1–2` 浮动）与最合适的 `preferredMotionTemplate`。
+    2. 调用 [save_template.py](scripts/save_template.py) 入库到 `templates/<category_id>/<template_id>/`，如是新分类会自动注册到 `templates/categories.json` 并可顺手补几条专属灵感词条到 `templates/<category_id>/pool.json`。
+    3. 向用户确认新模板已入库，提示随时可以 `git push` 同步到另一台电脑。
+
+### 2. 调用 `image-generator` 生图
+
+阅读 [prompt_templates.md](references/prompt_templates.md) 确保遵守真实手机拍质感与小红书合规规范。
+
+对 `pick_random.py` 返回的每一条待生图任务：
+- 使用 `invoke_subagent` 调用 `image-generator`（多个任务可并发调用）：
+  - 在 `Prompt` 中明确提供：`reference_image_path` 绝对路径（要求以该参考图为底图做局部替换编辑，严格保留参考图中的背景、桌面/托盘/镜面、周围物体、镜头角度与真实室内光线）、`image_generator_brief` 以及 `aspect_ratio`（通常为 `3:4`）。
+  - 强调：保持 iPhone 日常随手拍质感，不要商业棚拍光、不要画面中出现文字/水印/多余畸变餐具或手指。
+- 等待 `image-generator` 返回生成后的图片文件绝对路径。
+
+### 3. 调用 `run_auto_live.sh` 一键转为实况照片
+
+将生成好的图片路径（以及用户自带图片路径，如有）组装成 JSON 任务文件或命令行参数，调用 [run_auto_live.sh](scripts/run_auto_live.sh)：
+
+- **单张直接转换**：
+  ```bash
+  "<REPO_ROOT>/.agents/skills/auto-pic/scripts/run_auto_live.sh" \
+    --input "/path/to/image.jpg" \
+    --motion "handheld" \
+    --duration 2.5 \
+    --preset xiaohongshu \
+    --auto-enhance \
+    --output-dir "<REPO_ROOT>/output/autopic_$(date +%Y%m%d)" \
+    --name "<suggested_output_name>"
+  ```
+- **多张批量转换（推荐 `--batch-json`）**：
+  将多条任务写入临时 JSON 数组 `[{"input": "...", "motion": "handheld", "name": "...", "auto_enhance": true}]`，一次调用完成全部封装：
+  ```bash
+  "<REPO_ROOT>/.agents/skills/auto-pic/scripts/run_auto_live.sh" \
+    --batch-json "/path/to/jobs.json" \
+    --duration 2.5 \
+    --preset xiaohongshu \
+    --output-dir "<REPO_ROOT>/output/autopic_$(date +%Y%m%d)"
+  ```
+- 如果用户明确要求**直接存入系统「照片」App**，额外加上 `--to-photos` 参数（首次运行可能需要授予终端/辅助程序访问「照片」权限）。
+- 支持的 `--motion`：`handheld`、`focus_pull`、`steaming`、`zoom_in`、`sunlight`、`dolly_hold`。
+
+### 4. 检查输出并回复用户
+
+- 用 `read_file` 抽检生成的静态图效果（确认没有明显穿帮、畸形筷子/手指、假字水印；若明显失真则重跑该张 `image-generator` 再转实况）。
+- 核对 `run_auto_live.sh` 返回的 JSON 结果，确认每对 `.heic` + `.mov` 均已生成（`2.5s ≤ 2.8s`、H.264 720p）。
+- 向用户展示：
+  1. 用了哪套场景模板、抽中/搭配了什么内容、匹配了什么实况动效；
+  2. 生成的实况照片文件链接（`.heic` + `.mov`，提醒导入 iPhone 时需成对拖进 macOS「照片」App）；
+  3. 顺带附 1–2 条小红书风格的无违规词参考标题/正文标签。
+
+## 跨电脑安装提示
+
+若在新电脑上未打开 `AutolivePhoto` 工作区也想全局使用 `/auto-pic`，执行一次：
+```bash
+"<REPO_ROOT>/.agents/skills/auto-pic/scripts/install_global.sh"
+```

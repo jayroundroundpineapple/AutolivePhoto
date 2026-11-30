@@ -1,0 +1,100 @@
+[
+  {
+    "id": "canteen_211_chicken",
+    "title": "食堂 211 减脂餐",
+    "promptText": "去皮酱汁卤鸡腿配香菇、清炒油麦菜、一小碗杂粮米饭（白米混糙米黑米），清淡少油有锅气",
+    "tags": ["食堂", "减脂", "211"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "canteen_fish_tofu",
+    "title": "食堂清蒸鱼块配时蔬",
+    "promptText": "清蒸巴沙鱼片配蒸嫩豆腐、蒜蓉西兰花炒木耳、大半碗白米饭，整体清淡抗炎感",
+    "tags": ["食堂", "抗炎", "低脂"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "canteen_shrimp_egg",
+    "title": "食堂虾仁滑蛋减脂餐",
+    "promptText": "虾仁滑蛋、白灼菜心浇少许蒸鱼豉油、一小碗杂粮二米饭，色彩自然家常",
+    "tags": ["食堂", "高蛋白", "打工人"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "canteen_lean_pork_celery",
+    "title": "食堂西芹瘦肉配冬瓜",
+    "promptText": "西芹炒瘦肉片、清炖冬瓜片、一小碗白米饭，日常食堂打菜质感",
+    "tags": ["食堂", "清淡", "日常"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "desk_bento_pepper_beef",
+    "title": "工位黑椒牛肉时蔬便当",
+    "promptText": "黑椒杏鲍菇炒瘦牛肉粒、清炒娃娃菜配胡萝卜片、一小格糙米白米混合饭",
+    "tags": ["工位", "三格", "高蛋白"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "desk_bento_braised_chicken",
+    "title": "工位照烧鸡胸西兰花便当",
+    "promptText": "微煎照烧鸡胸肉块配几朵西兰花、手撕包菜炒木耳、白米混合藜麦饭",
+    "tags": ["工位", "减脂", "三格"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "desk_bento_tomato_egg_pork",
+    "title": "工位番茄炒蛋瘦肉便当",
+    "promptText": "番茄炒蛋、青椒豆干炒肉丝、白米饭配少许黑芝麻，真实打工人外卖质感",
+    "tags": ["工位", "家常", "三格"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "desk_bowl_teriyaki_chicken",
+    "title": "工位照烧鸡腿杂粮能量碗",
+    "promptText": "切块去皮照烧鸡腿肉、半颗溏心水煮蛋、水煮西兰花与娃娃菜、铺底玉米糙米饭",
+    "tags": ["工位", "圆碗", "减脂"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "desk_bowl_beef_poke",
+    "title": "工位嫩牛青菜温泉蛋碗",
+    "promptText": "蒜香煎瘦牛肉片、清烫小白菜与香菇片、半颗熟鸡蛋、铺底杂粮饭，少量照烧汁",
+    "tags": ["工位", "圆碗", "高蛋白"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "desk_bowl_shrimp_pumpkin",
+    "title": "工位鲜虾贝贝南瓜轻食碗",
+    "promptText": "白灼大虾仁、蒸贝贝南瓜块、煎荷包蛋、焯水生菜叶、少许藜麦杂粮饭",
+    "tags": ["工位", "圆碗", "抗炎"],
+    "suggestSteaming": false
+  },
+  {
+    "id": "home_single_wonton_bowl",
+    "title": "居家清汤青菜馄饨（单碗）",
+    "promptText": "只保留左边这一个白色陶瓷大碗（不要右边第二只不锈钢锅），碗里装着皮薄馅大热气腾腾的虾仁鲜肉小馄饨配油菜叶，清汤撒少量葱花与紫菜，不锈钢筷子斜放在碗边",
+    "tags": ["居家", "单碗", "热汤"],
+    "suggestSteaming": true
+  },
+  {
+    "id": "home_single_tomato_noodle",
+    "title": "居家番茄鸡蛋青菜面（单碗）",
+    "promptText": "只保留一个白色陶瓷大碗（不要额外小锅），碗内是红亮浓香的居家番茄鸡蛋瘦肉汤面配两棵小白菜，筷子搭在碗沿，桌面上干净真实",
+    "tags": ["居家", "单碗", "热汤"],
+    "suggestSteaming": true
+  },
+  {
+    "id": "home_bowl_and_pot_corn_soup",
+    "title": "居家杂粮饭配玉米山药小锅（两件）",
+    "promptText": "白色陶瓷碗内盛着一碗二米杂粮饭配少许清炒时蔬，旁边小不锈钢锅里煮着玉米铁棍山药枸杞排骨清汤（微冒热气，配汤勺），碗和锅位置可轻微自然错开",
+    "tags": ["居家", "轻养生", "热汤"],
+    "suggestSteaming": true
+  },
+  {
+    "id": "home_bowl_and_pot_tofu_mushroom",
+    "title": "居家低脂番茄豆腐菌菇锅（两件）",
+    "promptText": "白色大碗里是玉米鸡肉饺子配烫生菜，小不锈钢锅里炖着番茄嫩豆腐菌菇瘦牛清汤（有热气与勺子），筷子放在陶瓷碗边",
+    "tags": ["居家", "抗炎", "热汤"],
+    "suggestSteaming": true
+  }
+]
