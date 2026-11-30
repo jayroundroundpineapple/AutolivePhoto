@@ -26,6 +26,7 @@ struct ContentView: View {
                minHeight: 700)
         .alert("Error", isPresented: $app.showError) { Button("OK") {} } message: { Text(app.errorMessage) }
         .onDrop(of: [.fileURL], isTargeted: $app.isDragOver) { app.handleDrop(providers: $0) }
+        .onOpenURL { url in app.openExternalURL(url) }
         .environmentObject(l10n)
     }
 
@@ -61,7 +62,14 @@ struct ContentView: View {
                     .overlay(Capsule().stroke(.white.opacity(0.1), lineWidth: 0.5))
             }
             Spacer()
-            if app.processor.isHDR {
+            if app.isImageMode {
+                Label(l10n.imageBadge, systemImage: "livephoto")
+                    .font(.system(size: 10, weight: .bold))
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Color.accentColor.opacity(0.2))
+                    .foregroundColor(.accentColor)
+                    .clipShape(Capsule())
+            } else if app.processor.isHDR {
                 Label(l10n.hdrBadge, systemImage: "sparkles.tv")
                     .font(.system(size: 10, weight: .bold))
                     .padding(.horizontal, 8).padding(.vertical, 4)
@@ -91,7 +99,11 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 16) {
-                        timelineSection.padding(.horizontal, 16)
+                        if app.isImageMode {
+                            ImageTemplatesPanel(app: app).padding(.horizontal, 16)
+                        } else {
+                            timelineSection.padding(.horizontal, 16)
+                        }
                         quickControlsSection.padding(.horizontal, 20).padding(.top, -4)
                         ExportSettingsPanel(app: app).padding(.horizontal, 16)
                         ColorGradePanel(app: app).padding(.horizontal, 16).padding(.bottom, 16)
@@ -128,7 +140,11 @@ struct ContentView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 10))
                     }
                     .padding(.horizontal, 24)
-                    timelineSection.padding(.horizontal, 24)
+                    if app.isImageMode {
+                        ImageTemplatesPanel(app: app).padding(.horizontal, 24)
+                    } else {
+                        timelineSection.padding(.horizontal, 24)
+                    }
                     quickControlsSection.padding(.horizontal, 28).padding(.top, -4)
                     ExportSettingsPanel(app: app).padding(.horizontal, 24)
                     ColorGradePanel(app: app).padding(.horizontal, 24).padding(.bottom, 100)
@@ -181,11 +197,13 @@ struct ContentView: View {
                         .background(.ultraThinMaterial).clipShape(Capsule())
                 }
                 Spacer()
-                Button(action: app.seekToCover) {
-                    Label(l10n.seekToCover, systemImage: "camera.viewfinder").font(.system(size: 11))
+                if !app.isImageMode {
+                    Button(action: app.seekToCover) {
+                        Label(l10n.seekToCover, systemImage: "camera.viewfinder").font(.system(size: 11))
+                    }
+                    .buttonStyle(.bordered).controlSize(.small)
+                    .help(l10n.seekTooltip)
                 }
-                .buttonStyle(.bordered).controlSize(.small)
-                .help(l10n.seekTooltip)
             }
             HStack(spacing: 12) {
                 // Auto Enhance toggle
@@ -204,23 +222,25 @@ struct ContentView: View {
                         .background(Color.green.opacity(0.12)).clipShape(Capsule())
                 }
 
-                Divider().frame(height: 14).opacity(0.3)
+                if !app.isImageMode {
+                    Divider().frame(height: 14).opacity(0.3)
 
-                // Slow Motion toggle
-                Toggle(isOn: $app.slowMotionEnabled) {
-                    Label(l10n.slowMotion, systemImage: "tortoise")
-                        .font(.system(size: 12))
-                }
-                .toggleStyle(.checkbox)
-                .onChange(of: app.slowMotionEnabled) { on in
-                    // If loop preview is running, restart it at new rate
-                    if app.isLoopPreview { app.startLoopPreview() }
-                }
-                if app.slowMotionEnabled {
-                    Text(l10n.slowMotionNote)
-                        .font(.caption).foregroundColor(.orange)
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(Color.orange.opacity(0.12)).clipShape(Capsule())
+                    // Slow Motion toggle
+                    Toggle(isOn: $app.slowMotionEnabled) {
+                        Label(l10n.slowMotion, systemImage: "tortoise")
+                            .font(.system(size: 12))
+                    }
+                    .toggleStyle(.checkbox)
+                    .onChange(of: app.slowMotionEnabled) { _ in
+                        // If loop preview is running, restart it at new rate
+                        if app.isLoopPreview { app.startLoopPreview() }
+                    }
+                    if app.slowMotionEnabled {
+                        Text(l10n.slowMotionNote)
+                            .font(.caption).foregroundColor(.orange)
+                            .padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(Color.orange.opacity(0.12)).clipShape(Capsule())
+                    }
                 }
 
                 Spacer()

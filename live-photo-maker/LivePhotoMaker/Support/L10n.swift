@@ -38,15 +38,16 @@ final class L10n: ObservableObject {
 
     // Top bar
     var hdrBadge: String         { "HDR" }
-    var changeVideo: String      { t("更换视频", "Change Video") }
+    var imageBadge: String       { t("静态图模板", "Photo Templates") }
+    var changeVideo: String      { t("更换素材", "Change Media") }
 
     // File sidebar
     var filesHeader: String      { t("文件", "FILES") }
-    var addVideos: String        { t("添加视频", "Add videos") }
+    var addVideos: String        { t("添加视频或图片", "Add videos or images") }
 
     // Drop zone
-    var dropTitle: String        { t("拖入视频", "Drop video here") }
-    var dropSubtitle: String     { t("支持 MOV、MP4、M4V，HDR 直通", "MOV, MP4, M4V · HDR supported") }
+    var dropTitle: String        { t("拖入视频或静态图片", "Drop video or photo here") }
+    var dropSubtitle: String     { t("视频支持 MOV/MP4/M4V · 图片支持 JPG/PNG/HEIC/WebP 一键套用 6 款实况模板", "Videos (MOV, MP4, M4V) or Photos (JPG, PNG, HEIC, WebP) → 6 Live Photo templates") }
     var selectFile: String       { t("选择文件", "Select File") }
 
     // Timeline
@@ -147,6 +148,63 @@ final class L10n: ObservableObject {
     // Language toggle
     var langToggleLabel: String  { lang == .zh ? "EN" : "中" }
     var langToggleTooltip: String { lang == .zh ? "Switch to English" : "切换到中文" }
+
+    // Image-to-Live templates
+    var categoryFood: String            { t("美食 / 食堂", "Food & Dining") }
+    var categoryMirrorSelfie: String    { t("对镜自拍", "Mirror Selfie") }
+    var mirrorSelfieComingTitle: String { t("对镜自拍实况模板预留位", "Mirror Selfie Templates Coming Next") }
+    var mirrorSelfieComingDesc: String  { t("已为你分好类，后续新增对镜自拍专属实况动作（如对焦呼吸、微晃摆拍、光影轮廓等）后会直接展示在这里，支持一键预览与批量导出。", "Category ready. Once mirror-selfie motion templates are added, they will appear here for live preview and batch export.") }
+    var switchToFoodCategory: String    { t("切回美食 / 食堂模板", "Switch to Food & Dining") }
+
+    func templatesHeader(count: Int) -> String {
+        t("动态实况模板（\(count) 款）", "Live Motion Templates (\(count))")
+    }
+    var templatesEmptyTitle: String     { t("动态实况模板", "Live Motion Templates") }
+    var templateDurationLabel: String   { t("实况时长:", "Duration:") }
+    var engineLocalBadge: String        { t("本地免费", "Local Free") }
+    var engineAIBadge: String           { t("Gemini AI", "Gemini AI") }
+    var useGeminiAIToggle: String       { t("使用 Gemini AI 生成真动态", "Use Gemini AI Motion") }
+    var geminiKeyButton: String         { t("API Key 设置", "API Key") }
+    var geminiKeyConfigured: String     { t("Key 已配置", "Key ready") }
+    var geminiKeyMissing: String        { t("未配置 Key（仅本地模板）", "No Key (local only)") }
+    var geminiSettingsTitle: String     { t("Gemini 图生视频设置", "Gemini Image-to-Video Setup") }
+    var geminiKeyPlaceholder: String    { t("粘贴 GEMINI_API_KEY...", "Paste GEMINI_API_KEY...") }
+    var geminiSettingsHint: String      { t("未填写时全部模板均可在本地零成本秒出；填写后可对热气/光影等模板启用 gemini-omni-1.2-flash 生成真实动态。", "Without a key, all templates run free locally. With a key, Gemini Omni 1.2 Flash generates real AI motion.") }
+    var generateAIPreview: String       { t("生成 AI 预览", "Generate AI Preview") }
+    var aiPreviewReady: String          { t("AI 动态已就绪", "AI Clip Ready") }
+    func batchExportAll(count: Int) -> String {
+        t("批量导出全套 \(count) 个模板", "Export All \(count) Templates")
+    }
+    func batchSaveAllPhotos(count: Int) -> String {
+        t("全套 \(count) 个存入相册", "Save All \(count) to Photos")
+    }
+    var aiTag: String                   { t("AI 推荐", "AI") }
+
+    var tplHandheldName: String         { t("手持呼吸微晃", "Handheld Live") }
+    var tplHandheldDesc: String         { t("极微幅自然手抖，还原 iPhone 随手拍", "Ultra-subtle natural iPhone micro-sway") }
+    var tplFocusPullName: String        { t("失焦→合焦抓拍", "Focus Pull Snap") }
+    var tplFocusPullDesc: String        { t("开场微虚焦，瞬间拉清定格", "Soft blur snap into crisp dish focus") }
+    var tplSteamingName: String         { t("热气升腾 / 微沸", "Steaming / Simmer") }
+    var tplSteamingDesc: String         { t("细缕热气上升+热浪微颤，更自然", "Delicate rising wisps & subtle heat shimmer") }
+    var tplSlowZoomName: String         { t("自然近身微推", "Natural Push-In") }
+    var tplSlowZoomDesc: String         { t("轻微前探并合焦锁定，告别 PPT 缩放", "Subtle handheld lean-in with focus settle") }
+    var tplSunlightName: String         { t("窗边光影微闪", "Warm Sunlight") }
+    var tplSunlightDesc: String         { t("午后暖光微拂与反光呼吸感", "Soft window light & warm glow drift") }
+    var tplDollyHoldName: String        { t("轻晃推近+定格", "Dolly + Hold") }
+    var tplDollyHoldDesc: String        { t("先微动推近，尾帧稳稳定格封面", "Gentle push-in settling to crisp hold") }
+
+    var statusRenderingPreview: String  { t("正在生成模板预览...", "Rendering template preview…") }
+    var statusCallingGemini: String     { t("正在调用 Gemini 生成 AI 动态...", "Generating AI motion via Gemini…") }
+    var statusNormalizingAI: String     { t("正在按原图比例裁切并封装...", "Matching photo ratio & encoding…") }
+    func statusRenderingTemplate(_ idx: Int, _ total: Int, _ name: String) -> String {
+        t("正在生成 (\(idx)/\(total)) \(name)...", "Rendering (\(idx)/\(total)) \(name)…")
+    }
+    func statusBatchSaved(count: Int) -> String {
+        t("已导出全套 \(count) 个实况模板！", "Exported all \(count) Live Photo templates!")
+    }
+    func statusBatchSavedToPhotos(count: Int) -> String {
+        t("全套 \(count) 个实况模板已存入相册！", "Saved all \(count) Live Photos to Photos!")
+    }
 
     func toggleLanguage() {
         lang = lang == .zh ? .en : .zh

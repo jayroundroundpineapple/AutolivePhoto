@@ -23,7 +23,9 @@ struct SidebarView: View {
                 LazyVStack(spacing: 4) {
                     ForEach(Array(app.fileQueue.enumerated()), id: \.element.id) { index, item in
                         HStack(spacing: 10) {
-                            Image(systemName: index == app.currentQueueIndex ? "play.circle.fill" : "film")
+                            Image(systemName: item.isImage
+                                ? (index == app.currentQueueIndex ? "photo.fill" : "photo")
+                                : (index == app.currentQueueIndex ? "play.circle.fill" : "film"))
                                 .foregroundColor(index == app.currentQueueIndex ? .accentColor : .secondary)
                                 .font(.system(size: 13))
                             Text(item.name)

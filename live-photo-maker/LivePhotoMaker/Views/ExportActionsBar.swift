@@ -4,6 +4,10 @@ struct ExportActionsBar: View {
     @ObservedObject var app: AppState
     @EnvironmentObject var l10n: L10n
 
+    private var isExportDisabled: Bool {
+        app.processor.isProcessing || (app.isImageMode && app.currentCategoryTemplates.isEmpty)
+    }
+
     var body: some View {
         HStack(spacing: 20) {
             if app.processor.isProcessing {
@@ -21,11 +25,11 @@ struct ExportActionsBar: View {
             Button(action: app.exportLivePhoto) {
                 Label(l10n.createLivePhoto, systemImage: "livephoto").frame(width: 148, height: 28)
             }
-            .buttonStyle(.borderedProminent).controlSize(.large).disabled(app.processor.isProcessing)
+            .buttonStyle(.borderedProminent).controlSize(.large).disabled(isExportDisabled)
             Button(action: app.exportAndImportToPhotos) {
                 Label(l10n.saveToPhotos, systemImage: "photo.on.rectangle.angled").frame(width: 148, height: 28)
             }
-            .buttonStyle(.bordered).controlSize(.large).disabled(app.processor.isProcessing)
+            .buttonStyle(.bordered).controlSize(.large).disabled(isExportDisabled)
         }
     }
 }

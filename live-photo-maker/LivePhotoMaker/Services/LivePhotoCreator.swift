@@ -14,16 +14,25 @@ class LivePhotoCreator {
         coverImage: CGImage,
         videoURL: URL,
         outputDirectory: URL,
-        coverOffset: Double = 0
+        coverOffset: Double = 0,
+        baseName: String? = nil
     ) async throws -> (imageURL: URL, videoURL: URL) {
         let uuid = UUID().uuidString
+        let filePrefix: String
+        if let raw = baseName?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+            filePrefix = raw.replacingOccurrences(of: "/", with: "_")
+        } else {
+            filePrefix = "IMG_\(uuid)"
+        }
 
         // Write the cover image as HEIC with the content identifier
-        let imageURL = outputDirectory.appendingPathComponent("IMG_\(uuid).heic")
+        let imageURL = outputDirectory.appendingPathComponent("\(filePrefix).heic")
+        try? FileManager.default.removeItem(at: imageURL)
         try writeImageWithContentIdentifier(cgImage: coverImage, uuid: uuid, to: imageURL)
 
         // Write the video with the content identifier + still-image-time
-        let pairedVideoURL = outputDirectory.appendingPathComponent("IMG_\(uuid).mov")
+        let pairedVideoURL = outputDirectory.appendingPathComponent("\(filePrefix).mov")
+        try? FileManager.default.removeItem(at: pairedVideoURL)
         try await writeVideoWithContentIdentifier(
             sourceURL: videoURL, uuid: uuid, coverOffset: coverOffset, to: pairedVideoURL)
 

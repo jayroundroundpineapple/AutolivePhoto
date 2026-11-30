@@ -18,13 +18,16 @@ macOS 环境下用于将图片 / 视频转换为 **Apple Live Photo（iPhone 实
 
 1. **[ylongw/live-photo-maker](https://github.com/ylongw/live-photo-maker)**（位于 [`live-photo-maker/`](live-photo-maker/)）
    - 原生 Swift macOS 应用，无需 Xcode，通过 `live-photo-maker/build.sh` 即可使用 Command Line Tools 编译打包。
-   - 支持时间轴裁剪、封面帧选择、自动色彩增强、HDR 导出，并内置「小红书 XHS」导出预设。
+   - **视频模式**：支持时间轴裁剪、封面帧选择、自动色彩增强、0.5× 慢动作、HDR 导出，并内置「小红书 XHS」导出预设。
+   - **静态图转实况模式（新增）**：支持直接拖入 JPG/PNG/HEIC/WebP 静态图，按场景分类提供动态模板（当前内置「美食 / 食堂」6 款微动模板，并预留「对镜自拍」分类），支持纯本地 CoreImage 零成本实时预览与一键批量导出 6 套实况文件 / 批量存入「照片」App，也可按需配置 `GEMINI_API_KEY` 启用 Gemini 图生视频增强。
 2. **[nicing/make-live-photo](https://github.com/nicing/make-live-photo)**（位于 [`make-live-photo/`](make-live-photo/)）
    - 基于 Python 与 Swift（AVFoundation）的命令行工具，可将有序图片序列或视频封装为符合 Apple Photos 规范的 Live Photo 配对资源。
 
 ## 本地快速使用
 
-### 1. 编译运行 `LivePhotoMaker.app`
+### 1. 编译运行 `LivePhotoMaker.app`（换新电脑拉取后也只需跑一次）
+
+由于 `.gitignore` 已忽略编译产物 `*.app/`，在另一台 Mac 拉取仓库后先安装命令行工具（如未安装过：`xcode-select --install`），再执行一次编译即可打开使用：
 
 ```bash
 cd live-photo-maker
@@ -32,7 +35,8 @@ cd live-photo-maker
 open LivePhotoMaker.app
 ```
 
-> 如本机存在多版本 macOS SDK 导致 `xcrun --show-sdk-path` 与 `swiftc` 版本不一致，可在 `build.sh` 中显式指定匹配的 SDK（例如 `MacOSX26.5.sdk`）。
+> 如本机存在多版本 macOS SDK 导致 `xcrun --show-sdk-path` 与 `swiftc` 版本不一致，可在 `build.sh` 中显式指定匹配的 SDK（例如 `MacOSX15.5.sdk`）。
+> 如需在另一台 Mac 上使用 Gemini AI 图生视频增强，在界面右上角 **「API Key 设置」** 中重新填写一次 `GEMINI_API_KEY` 即可（密钥仅保存在本机，不会上传到仓库）。
 
 ### 2. 使用 `make-live-photo` 命令行转换
 

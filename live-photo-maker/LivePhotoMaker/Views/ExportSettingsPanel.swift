@@ -104,14 +104,16 @@ struct ExportSettingsPanel: View {
                     }
                 }
 
-                settingsRow(label: l10n.audioLabel, icon: "speaker.wave.2") {
-                    Toggle(isOn: Binding(
-                        get: { app.exportSettings.muteAudio },
-                        set: { v in app.exportSettings.muteAudio = v; app.markCustom() }
-                    )) { Text(l10n.muteLabel).font(.system(size: 12)) }
-                    .toggleStyle(.checkbox)
-                    Text(app.exportSettings.muteAudio ? l10n.muteOnNote : l10n.muteOffNote)
-                        .font(.caption2).foregroundColor(.secondary)
+                if !app.isImageMode {
+                    settingsRow(label: l10n.audioLabel, icon: "speaker.wave.2") {
+                        Toggle(isOn: Binding(
+                            get: { app.exportSettings.muteAudio },
+                            set: { v in app.exportSettings.muteAudio = v; app.markCustom() }
+                        )) { Text(l10n.muteLabel).font(.system(size: 12)) }
+                        .toggleStyle(.checkbox)
+                        Text(app.exportSettings.muteAudio ? l10n.muteOnNote : l10n.muteOffNote)
+                            .font(.caption2).foregroundColor(.secondary)
+                    }
                 }
             }
             HStack {
@@ -221,8 +223,13 @@ struct ExportSettingsPanel: View {
                 .font(.system(size: 11, weight: .medium)).foregroundColor(.orange)
             Spacer()
             Button(l10n.autoCrop) {
-                app.endTime = min(app.startTime + maxDur, app.processor.duration)
-                if app.coverTime > app.endTime { app.coverTime = app.endTime }
+                if app.isImageMode {
+                    app.imageDuration = maxDur
+                    app.onImageTemplateParameterChanged()
+                } else {
+                    app.endTime = min(app.startTime + maxDur, app.processor.duration)
+                    if app.coverTime > app.endTime { app.coverTime = app.endTime }
+                }
             }
             .buttonStyle(.bordered).tint(.orange).controlSize(.small)
         }

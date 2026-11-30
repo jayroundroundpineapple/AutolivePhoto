@@ -21,6 +21,8 @@ swiftc \
   -framework AVKit \
   -framework Photos \
   -framework CoreGraphics \
+  -framework CoreImage \
+  -framework ImageIO \
   -framework AppKit \
   -framework UniformTypeIdentifiers \
   LivePhotoMaker/App/LivePhotoMakerApp.swift \
@@ -31,11 +33,15 @@ swiftc \
   LivePhotoMaker/Models/ExportSettings.swift \
   LivePhotoMaker/Models/FileQueueItem.swift \
   LivePhotoMaker/Models/SavedPreset.swift \
+  LivePhotoMaker/Models/ImageMotionTemplate.swift \
   LivePhotoMaker/Services/VideoProcessor.swift \
   LivePhotoMaker/Services/LivePhotoCreator.swift \
+  LivePhotoMaker/Services/ImageLiveRenderer.swift \
+  LivePhotoMaker/Services/GeminiVideoService.swift \
   LivePhotoMaker/Views/VideoPlayerView.swift \
   LivePhotoMaker/Views/TimelineView.swift \
   LivePhotoMaker/Views/SidebarView.swift \
+  LivePhotoMaker/Views/ImageTemplatesPanel.swift \
   LivePhotoMaker/Views/ColorGradePanel.swift \
   LivePhotoMaker/Views/ExportSettingsPanel.swift \
   LivePhotoMaker/Views/ExportActionsBar.swift \
