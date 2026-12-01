@@ -17,7 +17,7 @@ class LivePhotoCreator {
         coverOffset: Double = 0,
         baseName: String? = nil
     ) async throws -> (imageURL: URL, videoURL: URL) {
-        let uuid = UUID().uuidString
+        let uuid = UUID().uuidString.uppercased()
         let filePrefix: String
         if let raw = baseName?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
             filePrefix = raw.replacingOccurrences(of: "/", with: "_")
@@ -25,12 +25,12 @@ class LivePhotoCreator {
             filePrefix = "IMG_\(uuid)"
         }
 
-        // Write the cover image as HEIC with the content identifier
+        // Write the cover image as HEIC with the content identifier + EXIF timestamps
         let imageURL = outputDirectory.appendingPathComponent("\(filePrefix).heic")
         try? FileManager.default.removeItem(at: imageURL)
-        try writeImageWithContentIdentifier(cgImage: coverImage, uuid: uuid, to: imageURL)
+        try writeImageWithContentIdentifier(cgImage: coverImage, uuid: uuid, asJPEG: false, to: imageURL)
 
-        // Write the video with the content identifier + still-image-time
+        // Write the video with the content identifier + mebx still-image-time track
         let pairedVideoURL = outputDirectory.appendingPathComponent("\(filePrefix).mov")
         try? FileManager.default.removeItem(at: pairedVideoURL)
         try await writeVideoWithContentIdentifier(
@@ -39,30 +39,89 @@ class LivePhotoCreator {
         return (imageURL: imageURL, videoURL: pairedVideoURL)
     }
 
-    /// Writes a CGImage as HEIC with the Apple Content Identifier in MakerApple dictionary (key 17).
-    private func writeImageWithContentIdentifier(cgImage: CGImage, uuid: String, to url: URL) throws {
+    /// Creates a self-contained Apple Live Photo `.pvt` bundle (JPG + MOV + metadata.plist)
+    /// with a fresh uppercase UUID, EXIF timestamps, and `mebx` timed metadata track.
+    /// Ready to AirDrop directly from macOS Finder to iPhone as a native Live Photo.
+    func createPVTPackage(
+        coverImage: CGImage,
+        videoURL: URL,
+        outputDirectory: URL,
+        coverOffset: Double = 0,
+        baseName: String? = nil
+    ) async throws -> (pvtURL: URL, imageURL: URL, videoURL: URL) {
+        let uuid = UUID().uuidString.uppercased()
+        let filePrefix: String
+        if let raw = baseName?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+            filePrefix = raw.replacingOccurrences(of: "/", with: "_")
+        } else {
+            filePrefix = "IMG_\(uuid)"
+        }
+
+        let pvtURL = outputDirectory.appendingPathComponent("\(filePrefix).pvt")
+        try? FileManager.default.removeItem(at: pvtURL)
+        try FileManager.default.createDirectory(at: pvtURL, withIntermediateDirectories: true)
+
+        let imageURL = pvtURL.appendingPathComponent("\(filePrefix).jpg")
+        try writeImageWithContentIdentifier(cgImage: coverImage, uuid: uuid, asJPEG: true, to: imageURL)
+
+        let pairedVideoURL = pvtURL.appendingPathComponent("\(filePrefix).mov")
+        try await writeVideoWithContentIdentifier(
+            sourceURL: videoURL, uuid: uuid, coverOffset: coverOffset, to: pairedVideoURL)
+
+        let plistXML = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+        \t<key>PFVideoComplementMetadataVersionKey</key>
+        \t<string>1</string>
+        </dict>
+        </plist>
+        """
+        let plistURL = pvtURL.appendingPathComponent("metadata.plist")
+        try plistXML.write(to: plistURL, atomically: true, encoding: .utf8)
+
+        return (pvtURL: pvtURL, imageURL: imageURL, videoURL: pairedVideoURL)
+    }
+
+    /// Writes a CGImage as HEIC or JPEG with the Apple Content Identifier in MakerApple dictionary (key 17)
+    /// and standard EXIF timestamps for reliable iOS Photos / AirDrop pairing.
+    private func writeImageWithContentIdentifier(
+        cgImage: CGImage,
+        uuid: String,
+        asJPEG: Bool = false,
+        to url: URL
+    ) throws {
+        let utType = asJPEG ? UTType.jpeg.identifier : UTType.heic.identifier
         guard let destination = CGImageDestinationCreateWithURL(
             url as CFURL,
-            UTType.heic.identifier as CFString,
+            utType as CFString,
             1,
             nil
         ) else {
             throw LivePhotoError.failedToCreateImageDestination
         }
 
-        // The content identifier goes into the MakerApple dictionary at key 17.
-        // This is what Apple uses to pair a still image with its Live Photo video.
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        let nowStr = formatter.string(from: Date())
+
         let makerAppleDict: [String: Any] = [
             "17": uuid
         ]
+        let exifDict: [CFString: Any] = [
+            kCGImagePropertyExifDateTimeOriginal: nowStr,
+            kCGImagePropertyExifDateTimeDigitized: nowStr
+        ]
 
-        let properties: [CFString: Any] = [
+        var properties: [CFString: Any] = [
             kCGImagePropertyMakerAppleDictionary: makerAppleDict,
-            // CRITICAL for HDR: prevent CGImageDestination from converting the
-            // wide-color / HLG CGImage to sRGB when writing HEIC.
-            // With this false, the original CGColorSpace (e.g. ITU_R_2100_HLG) is preserved.
+            kCGImagePropertyExifDictionary: exifDict,
             kCGImageDestinationOptimizeColorForSharing: false
         ]
+        if asJPEG {
+            properties[kCGImageDestinationLossyCompressionQuality] = 0.95
+        }
 
         CGImageDestinationAddImage(destination, cgImage, properties as CFDictionary)
 

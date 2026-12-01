@@ -106,15 +106,16 @@ description: >-
   ```
 - 如果用户明确要求**直接存入系统「照片」App**，额外加上 `--to-photos` 参数（首次运行可能需要授予终端/辅助程序访问「照片」权限）。
 - 支持的 `--motion`：`handheld`、`focus_pull`、`steaming`、`zoom_in`、`sunlight`、`dolly_hold`。
-- **沙盒环境兜底**：若宿主沙盒禁用了 macOS Metal / VideoToolbox 硬件编码导致 `run_auto_live.sh` 报 `Failed to render video frame` 或 `Cannot Encode`，不要重复重试；直接提供完整的单行命令让用户在本机终端执行即可生成 `.heic` + `.mov`。
+- **输出格式（固定标准）**：默认直接生成苹果原生 **`.pvt` 实况包**（内含带全新 UUID 与 EXIF 时间戳的 `.jpg`、带 `mebx` 定时元数据轨道的 `.mov` 以及 `metadata.plist`），在访达中可直接右键隔空投送到 iPhone 识别为实况照片，无需再手动成对拖进「照片」App。
+- **沙盒环境兜底**：若宿主沙盒禁用了 macOS Metal / VideoToolbox 硬件编码导致 `run_auto_live.sh` 报 `Failed to render video frame` 或 `Cannot Encode`，不要重复重试；直接提供完整的单行命令让用户在本机终端执行即可生成 `.pvt` 实况包。
 
 ### 4. 检查输出并回复用户
 
 - 抽检生成的静态图效果：WorkBuddy 用 `ViewImage`（Antigravity 用 `read_file`），确认没有明显穿帮、畸形筷子/手指、假字水印；若明显失真则重跑该张生图任务再转实况。
-- 核对 `run_auto_live.sh` 返回的 JSON 结果，确认每对 `.heic` + `.mov` 均已生成（`2.5s ≤ 2.8s`、H.264 720p）。
+- 核对 `run_auto_live.sh` 返回的 JSON 结果，确认 `.pvt` 实况包（内含 `.jpg` + `.mov` + `metadata.plist`）已生成（`2.5s ≤ 2.8s`、H.264 720p）。
 - 向用户展示：
   1. 用了哪套场景模板、抽中/搭配了什么内容、匹配了什么实况动效；
-  2. 生成的实况照片文件链接（`.heic` + `.mov`，提醒导入 iPhone 时需成对拖进 macOS「照片」App）；
+  2. 生成的 `.pvt` 实况包路径链接（提示可直接从访达右键隔空投送到 iPhone 即显示实况）；
   3. 顺带附 1–2 条小红书风格的无违规词参考标题/正文标签。
 
 ## 跨电脑安装提示

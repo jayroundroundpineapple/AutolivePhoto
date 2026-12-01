@@ -14,7 +14,8 @@ struct BatchJobItem: Codable {
 
 struct RenderedLiveResult: Codable {
     var input: String
-    var heic: String
+    var pvt: String
+    var image: String
     var mov: String
     var motion: String
     var duration: Double
@@ -202,7 +203,7 @@ struct AutoLiveCLI {
             let baseName = job.name ?? "\(stem)_\(tpl.slug)_\(String(format: "%02d", idx + 1))"
             let coverOffset = dur * tpl.coverFraction
 
-            let pair = try await creator.createLivePhoto(
+            let bundle = try await creator.createPVTPackage(
                 coverImage: coverCG,
                 videoURL: tempMov,
                 outputDirectory: outDirURL,
@@ -212,14 +213,15 @@ struct AutoLiveCLI {
             try? FileManager.default.removeItem(at: tempMov)
 
             if importPhotos {
-                try await creator.importToPhotos(imageURL: pair.imageURL, videoURL: pair.videoURL)
+                try await creator.importToPhotos(imageURL: bundle.imageURL, videoURL: bundle.videoURL)
             }
 
-            let (w, h) = imagePixelSize(pair.imageURL)
+            let (w, h) = imagePixelSize(bundle.imageURL)
             results.append(RenderedLiveResult(
                 input: srcURL.path,
-                heic: pair.imageURL.path,
-                mov: pair.videoURL.path,
+                pvt: bundle.pvtURL.path,
+                image: bundle.imageURL.path,
+                mov: bundle.videoURL.path,
                 motion: tpl.rawValue,
                 duration: dur,
                 width: w,
