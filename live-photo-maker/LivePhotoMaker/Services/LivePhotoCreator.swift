@@ -71,48 +71,184 @@ class LivePhotoCreator {
         }
     }
 
-    /// Writes the video MOV file with the content identifier + still-image-time metadata.
+    /// Writes the video MOV file with the QuickTime content identifier and a
+    /// standard boxed timed-metadata track (`mebx` / `mdta/com.apple.quicktime.still-image-time`)
+    /// required by iOS Photos (including AirDrop from macOS Photos to iPhone).
     /// - Parameter coverOffset: Seconds from the start of the *trimmed* video where the cover frame is.
-    ///   Photos.app reads this to enable "Make Key Photo" and to seek to the right frame on playback.
     private func writeVideoWithContentIdentifier(
         sourceURL: URL,
         uuid: String,
         coverOffset: Double,
         to outputURL: URL
     ) async throws {
-        let asset = AVURLAsset(url: sourceURL)
-        guard let session = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else {
-            throw LivePhotoError.failedToWriteMetadata
-        }
+        try await Task.detached(priority: .userInitiated) {
+            let asset = AVURLAsset(url: sourceURL)
+            guard let videoTrack = asset.tracks(withMediaType: .video).first else {
+                throw LivePhotoError.failedToWriteMetadata
+            }
+            let audioTrack = asset.tracks(withMediaType: .audio).first
 
-        // ── Content Identifier ─────────────────────────────────────────────────
-        let idItem = AVMutableMetadataItem()
-        idItem.keySpace = .quickTimeMetadata
-        idItem.key     = "com.apple.quicktime.content.identifier" as NSString
-        idItem.value   = uuid as NSString
-        idItem.dataType = "com.apple.metadata.datatype.UTF-8"
+            let reader = try AVAssetReader(asset: asset)
+            let videoReaderOutput = AVAssetReaderTrackOutput(track: videoTrack, outputSettings: nil)
+            guard reader.canAdd(videoReaderOutput) else {
+                throw LivePhotoError.failedToWriteMetadata
+            }
+            reader.add(videoReaderOutput)
 
-        // ── Still-image-time ───────────────────────────────────────────────────
-        // Must be the time offset (in seconds) of the cover frame within the
-        // *exported* video — NOT -1. Setting -1 leaves Photos unable to locate
-        // the key frame, which disables the "Make Key Photo" UI option.
-        let timeItem = AVMutableMetadataItem()
-        timeItem.keySpace = .quickTimeMetadata
-        timeItem.key     = "com.apple.quicktime.still-image-time" as NSString
-        timeItem.value   = NSNumber(value: Float(max(0, coverOffset)))
-        timeItem.dataType = "com.apple.metadata.datatype.float32"
+            var audioReaderOutput: AVAssetReaderTrackOutput?
+            if let audioTrack {
+                let output = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: nil)
+                if reader.canAdd(output) {
+                    reader.add(output)
+                    audioReaderOutput = output
+                }
+            }
 
-        session.metadata   = [idItem, timeItem]
-        session.outputURL  = outputURL
-        session.outputFileType = .mov
+            let writer = try AVAssetWriter(outputURL: outputURL, fileType: .mov)
 
-        await session.export()
+            // ── 1. Movie-level Content Identifier ──────────────────────────────
+            let idItem = AVMutableMetadataItem()
+            idItem.identifier = .quickTimeMetadataContentIdentifier
+            idItem.value = uuid as NSString
+            idItem.dataType = kCMMetadataBaseDataType_UTF8 as String
+            writer.metadata = [idItem.copy() as! AVMetadataItem]
 
-        if let error = session.error { throw error }
+            // ── 2. Video track (passthrough) ───────────────────────────────────
+            guard let videoFormatDesc = videoTrack.formatDescriptions.first else {
+                throw LivePhotoError.failedToWriteMetadata
+            }
+            let videoWriterInput = AVAssetWriterInput(
+                mediaType: .video,
+                outputSettings: nil,
+                sourceFormatHint: (videoFormatDesc as! CMFormatDescription)
+            )
+            videoWriterInput.expectsMediaDataInRealTime = false
+            videoWriterInput.transform = videoTrack.preferredTransform
+            guard writer.canAdd(videoWriterInput) else {
+                throw LivePhotoError.failedToWriteMetadata
+            }
+            writer.add(videoWriterInput)
 
-        guard session.status == .completed else {
-            throw LivePhotoError.contentIdentifierWriteFailed
-        }
+            // ── 3. Audio track (passthrough, if present) ───────────────────────
+            var audioWriterInput: AVAssetWriterInput?
+            if let audioTrack, let audioFormatDesc = audioTrack.formatDescriptions.first, audioReaderOutput != nil {
+                let input = AVAssetWriterInput(
+                    mediaType: .audio,
+                    outputSettings: nil,
+                    sourceFormatHint: (audioFormatDesc as! CMFormatDescription)
+                )
+                input.expectsMediaDataInRealTime = false
+                if writer.canAdd(input) {
+                    writer.add(input)
+                    audioWriterInput = input
+                }
+            }
+
+            // ── 4. Timed Metadata Track (`mebx`: still-image-time) ─────────────
+            // iOS Photos requires a boxed timed metadata track (SInt8 = 0) at the
+            // cover frame timestamp; movie-level float32 metadata alone is ignored
+            // by iOS when AirDropping from macOS Photos.
+            let metadataSpecs: [[String: Any]] = [[
+                kCMMetadataFormatDescriptionMetadataSpecificationKey_Identifier as String:
+                    "mdta/com.apple.quicktime.still-image-time",
+                kCMMetadataFormatDescriptionMetadataSpecificationKey_DataType as String:
+                    kCMMetadataBaseDataType_SInt8 as String,
+            ]]
+            var metadataFormatDesc: CMFormatDescription?
+            let fmtStatus = CMMetadataFormatDescriptionCreateWithMetadataSpecifications(
+                allocator: kCFAllocatorDefault,
+                metadataType: kCMMetadataFormatType_Boxed,
+                metadataSpecifications: metadataSpecs as CFArray,
+                formatDescriptionOut: &metadataFormatDesc
+            )
+            guard fmtStatus == 0, let metadataFormatDesc else {
+                throw LivePhotoError.failedToWriteMetadata
+            }
+            let metadataInput = AVAssetWriterInput(
+                mediaType: .metadata,
+                outputSettings: nil,
+                sourceFormatHint: metadataFormatDesc
+            )
+            metadataInput.expectsMediaDataInRealTime = false
+            guard writer.canAdd(metadataInput) else {
+                throw LivePhotoError.failedToWriteMetadata
+            }
+            writer.add(metadataInput)
+            let metadataAdaptor = AVAssetWriterInputMetadataAdaptor(assetWriterInput: metadataInput)
+
+            guard reader.startReading(), writer.startWriting() else {
+                throw LivePhotoError.contentIdentifierWriteFailed
+            }
+            writer.startSession(atSourceTime: .zero)
+
+            let durationSec = CMTimeGetSeconds(asset.duration)
+            let safeOffset = durationSec.isFinite && durationSec > 0.05
+                ? min(max(0.0, coverOffset), durationSec - 0.05)
+                : max(0.0, coverOffset)
+            let stillTime = CMTime(seconds: safeOffset, preferredTimescale: 600)
+
+            let stillItem = AVMutableMetadataItem()
+            stillItem.identifier = AVMetadataIdentifier(rawValue: "mdta/com.apple.quicktime.still-image-time")
+            stillItem.value = NSNumber(value: Int8(0))
+            stillItem.dataType = kCMMetadataBaseDataType_SInt8 as String
+
+            let group = AVTimedMetadataGroup(
+                items: [stillItem.copy() as! AVMetadataItem],
+                timeRange: CMTimeRange(start: stillTime, duration: CMTime(value: 1, timescale: 600))
+            )
+            guard metadataAdaptor.append(group) else {
+                throw LivePhotoError.contentIdentifierWriteFailed
+            }
+            metadataInput.markAsFinished()
+
+            // Copy media samples concurrently across tracks
+            var trackPairs: [(AVAssetReaderTrackOutput, AVAssetWriterInput)] = [(videoReaderOutput, videoWriterInput)]
+            if let aOut = audioReaderOutput, let aIn = audioWriterInput {
+                trackPairs.append((aOut, aIn))
+            }
+
+            let dispatchGroup = DispatchGroup()
+            let errLock = NSLock()
+            var copyError: Error?
+
+            for (idx, pair) in trackPairs.enumerated() {
+                dispatchGroup.enter()
+                DispatchQueue(label: "livephoto.copy.\(idx)").async {
+                    defer { dispatchGroup.leave() }
+                    let (rOut, wIn) = pair
+                    while let sample = rOut.copyNextSampleBuffer() {
+                        while !wIn.isReadyForMoreMediaData {
+                            if writer.status == .failed || writer.status == .cancelled {
+                                errLock.lock()
+                                if copyError == nil { copyError = writer.error ?? LivePhotoError.contentIdentifierWriteFailed }
+                                errLock.unlock()
+                                return
+                            }
+                            Thread.sleep(forTimeInterval: 0.005)
+                        }
+                        if !wIn.append(sample) {
+                            errLock.lock()
+                            if copyError == nil { copyError = writer.error ?? LivePhotoError.contentIdentifierWriteFailed }
+                            errLock.unlock()
+                            return
+                        }
+                    }
+                    wIn.markAsFinished()
+                }
+            }
+            dispatchGroup.wait()
+
+            if let copyError { throw copyError }
+            if reader.status == .failed {
+                throw reader.error ?? LivePhotoError.contentIdentifierWriteFailed
+            }
+
+            await writer.finishWriting()
+            if let error = writer.error { throw error }
+            guard writer.status == .completed else {
+                throw LivePhotoError.contentIdentifierWriteFailed
+            }
+        }.value
     }
 
     /// Import the Live Photo pair into Photos.app using PHPhotoLibrary.
