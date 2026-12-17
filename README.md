@@ -89,8 +89,11 @@ python3 make-live-photo/scripts/make_live_photo.py \
 # 首次：把 wallpaper-pack 产出的编号包同步进 App 资源（生成媒体留在 output/，不入库）
 ./live-wallpaper-ios/scripts/sync_packs.sh
 open live-wallpaper-ios/LiveWallpaper.xcodeproj   # 选择 LiveWallpaper scheme；真机需先选 Signing Team
+
+# 打未签名 IPA（Release arm64，自动打入当前已同步的壁纸包）
+./live-wallpaper-ios/scripts/package_ipa.sh       # 输出 output/ipa/LiveWallpaper-unsigned.ipa
 ```
 
-详情（壁纸包同步、目录结构、模拟器验证结果、StoreKit 与远程下发下一步）见 [`live-wallpaper-ios/README.md`](live-wallpaper-ios/README.md)。
+未签名 IPA 需用 Sideloadly / AltStore 以 Apple ID 重签后安装，或在 Xcode 选 Team 后真机运行 / Archive 导出已签名包。详情（壁纸包同步、IPA 打包、目录结构、模拟器验证结果、StoreKit 与远程下发下一步）见 [`live-wallpaper-ios/README.md`](live-wallpaper-ios/README.md)。
 
 详细参数说明请参考 [`live-wallpaper-ios/README.md`](live-wallpaper-ios/README.md)、[`wallpaper-pack/README.md`](wallpaper-pack/README.md)、[`make-live-photo/README.zh-CN.md`](make-live-photo/README.zh-CN.md)、[`live-photo-maker/README.md`](live-photo-maker/README.md) 与 [`.agents/skills/auto-pic/SKILL.md`](.agents/skills/auto-pic/SKILL.md)。

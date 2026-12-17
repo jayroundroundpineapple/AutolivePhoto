@@ -37,6 +37,21 @@ xcrun simctl privacy booted grant photos-add com.livephotomaker.wallpaper
 xcrun simctl launch booted com.livephotomaker.wallpaper -autosave
 ```
 
+## 打包 IPA（分发给测试 / 买家前先重签）
+
+```bash
+./live-wallpaper-ios/scripts/package_ipa.sh                  # 输出 output/ipa/LiveWallpaper-unsigned.ipa
+./live-wallpaper-ios/scripts/package_ipa.sh -o ~/Desktop/实况壁纸.ipa
+```
+
+- 脚本以 `Release` + `generic/platform=iOS` + `CODE_SIGNING_ALLOWED=NO` 构建 arm64 真机 App，自动打入 `Resources/Packs/` 里当前已同步的全部编号包（打之前先跑 `sync_packs.sh` 更新素材），封装为 `Payload/LiveWallpaper.app` 并校验可执行文件、包内素材数量、未签名状态、架构与体积。
+- 产物默认写入 `output/ipa/`（已在 `.gitignore` 中，IPA 不入库），每次打包覆盖；脚本同时输出 Bundle ID、版本、最低系统与包内素材数。
+- **未签名 IPA 不能直接装到非越狱 iPhone**，需要重新签名（任选其一）：
+  1. **Sideloadly**（Windows / macOS）：把 IPA 拖进去，填自己的 Apple ID，数据线安装；免费账号每 7 天需重签一次，付费开发者账号 1 年。
+  2. **AltStore**：电脑端 AltServer 安装后手机端续签。
+  3. **Xcode**：`open live-wallpaper-ios/LiveWallpaper.xcodeproj`，在 Signing & Capabilities 选择 Team 后直接真机运行；或 Product → Archive → Distribute App → Development / Ad Hoc 导出已签名 IPA。
+- 如需正式上架，用 Xcode Archive 走 App Store Connect 流程，Bundle ID 为 `com.livephotomaker.wallpaper`（可在工程配置里修改）。
+
 ## 添加 / 更新壁纸包
 
 先用 `wallpaper-pack` 生成编号包，再同步进 App 资源目录：
@@ -74,6 +89,7 @@ live-wallpaper-ios/
 │   └── Resources/Packs/              # 同步脚本写入（git 忽略）
 ├── scripts/
 │   ├── sync_packs.sh                 # 同步壁纸包到 App 资源
+│   ├── package_ipa.sh                # 打未签名 IPA（自动打入已同步壁纸包 + 校验）
 │   └── make_icon.swift               # 生成 1024 App 图标
 └── README.md
 ```
@@ -93,6 +109,7 @@ live-wallpaper-ios/
   - **iPhone 17 Pro · iOS 26.3**：启动后 `PHLivePhotoView` 正常显示实况；保存后相册资产数 +1（最新 `IMG_0012.JPG` + `IMG_0012.MOV`）；Photos 数据库 `ZKINDSUBTYPE=2`、`ZPLAYBACKSTYLE=3`、`1080×2340`；写入的 `IMG_0012.MOV` 仍保留 `mebx` 轨与原 UUID `F0A0AA0D-DBC5-45C7-BE61-3089120C55A8`；系统「照片」App 图库计数同步 +1。
   - **iPhone 16 Pro · iOS 18.4**：同样保存成功，资产数 6 → 7，`ZKINDSUBTYPE=2`、`ZPLAYBACKSTYLE=3`、`1080×2340`，结果页渲染正常。
 - 本地验证截图位于 `output/ios_app_preview/`（已忽略，未入库）：`home.png`、`sheet2.png`（iOS 26.3），`sheet_ios18.png`（iOS 18.4）。
+- `scripts/package_ipa.sh` 实测产出 `output/ipa/LiveWallpaper-unsigned.ipa`：7.7 MB、arm64、`com.livephotomaker.wallpaper` 1.0 (1)、最低 iOS 17.0、含 2 个样例包、0 Swift 告警；`unzip -t` 通过，无 `__MACOSX`，`codesign -dv` 确认为未签名。
 
 ## 上线 / 商业化下一步
 
