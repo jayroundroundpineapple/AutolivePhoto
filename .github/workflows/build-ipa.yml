@@ -1,0 +1,50 @@
+name: Build unsigned IPA
+
+# 在 GitHub 的 macOS 云机器上打包 LiveWallpaper 未签名 IPA，本地无需安装 Xcode。
+# 产物在该次运行页面的 Artifacts 里下载，之后用 Sideloadly / AltStore 以自己的
+# Apple ID 重签安装。注意：内置壁纸包被 .gitignore 忽略、不在仓库里，云端包的
+# 内置壁纸库为空；「用自己的照片生成实况」功能不受影响。
+
+"on":
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-ipa.yml"
+      - "live-wallpaper-ios/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build unsigned IPA
+        run: bash live-wallpaper-ios/scripts/package_ipa.sh
+
+      - name: Summarize artifact
+        run: |
+          ls -lh output/ipa/
+          shasum -a 256 output/ipa/LiveWallpaper-unsigned.ipa
+          {
+            echo "## LiveWallpaper unsigned IPA"
+            echo ""
+            echo "- Built from commit: \`$GITHUB_SHA\`"
+            echo "- Download the \`LiveWallpaper-unsigned-ipa\` artifact below, then re-sign with Sideloadly / AltStore using your Apple ID before installing."
+            echo "- Built-in wallpaper library is empty in CI builds (packs are gitignored); on-device custom creation works."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveWallpaper-unsigned-ipa
+          path: output/ipa/LiveWallpaper-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
