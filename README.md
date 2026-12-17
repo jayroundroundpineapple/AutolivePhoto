@@ -10,6 +10,7 @@ macOS 环境下用于将图片 / 视频转换为 **Apple Live Photo（iPhone 实
 ├── live-photo-maker/        # macOS 原生 Swift 桌面应用（支持视频与静态图 6 款模板）
 ├── make-live-photo/         # Python + AVFoundation 实况图转换工具 / Skill（图集或视频转 Live Photo）
 ├── wallpaper-pack/          # 壁纸 SKU 打包器（一条图/视频 → iOS 实况对 + 安卓 mp4 + 静态多尺寸 + manifest）
+├── live-wallpaper-ios/      # iOS 实况壁纸最小 App（真实实况预览 / 一键保存相册 / 锁屏 4 步引导，Xcode 工程）
 ├── templates/               # 共享场景底图模板库、分类配置与灵感池（随 Git 同步）
 ├── docs/                    # 需求文档（PRD）
 ├── input/                   # 本地输入素材目录（已加入 .gitignore）
@@ -80,4 +81,16 @@ python3 make-live-photo/scripts/make_live_photo.py \
 
 产物默认写入已被忽略的 `output/wallpaper_packs/<sku>/`；参数、产物结构、iOS/Android 交付衔接与性能说明见 [`wallpaper-pack/README.md`](wallpaper-pack/README.md)。
 
-详细参数说明请参考 [`wallpaper-pack/README.md`](wallpaper-pack/README.md)、[`make-live-photo/README.zh-CN.md`](make-live-photo/README.zh-CN.md)、[`live-photo-maker/README.md`](live-photo-maker/README.md) 与 [`.agents/skills/auto-pic/SKILL.md`](.agents/skills/auto-pic/SKILL.md)。
+### 5. iOS 实况壁纸最小 App（`live-wallpaper-ios`）
+
+配合 `wallpaper-pack` 的 iOS 端最小闭环（Xcode 工程，iOS 17+）：自动发现包内编号包 → `PHLivePhotoView` 预览真实实况 → 仅申请「添加照片」权限把 `jpg + mov` 写入相册实况 → 保存成功弹出 4 步锁屏动态壁纸引导。无内购与网络请求。
+
+```bash
+# 首次：把 wallpaper-pack 产出的编号包同步进 App 资源（生成媒体留在 output/，不入库）
+./live-wallpaper-ios/scripts/sync_packs.sh
+open live-wallpaper-ios/LiveWallpaper.xcodeproj   # 选择 LiveWallpaper scheme；真机需先选 Signing Team
+```
+
+详情（壁纸包同步、目录结构、模拟器验证结果、StoreKit 与远程下发下一步）见 [`live-wallpaper-ios/README.md`](live-wallpaper-ios/README.md)。
+
+详细参数说明请参考 [`live-wallpaper-ios/README.md`](live-wallpaper-ios/README.md)、[`wallpaper-pack/README.md`](wallpaper-pack/README.md)、[`make-live-photo/README.zh-CN.md`](make-live-photo/README.zh-CN.md)、[`live-photo-maker/README.md`](live-photo-maker/README.md) 与 [`.agents/skills/auto-pic/SKILL.md`](.agents/skills/auto-pic/SKILL.md)。

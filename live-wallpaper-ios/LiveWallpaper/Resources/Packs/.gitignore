@@ -1,0 +1,3 @@
+# 壁纸包由 scripts/sync_packs.sh 从 output/wallpaper_packs 同步，文件本身不进仓库。
+*
+!.gitignore
