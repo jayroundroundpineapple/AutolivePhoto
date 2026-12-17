@@ -9,6 +9,7 @@ macOS 环境下用于将图片 / 视频转换为 **Apple Live Photo（iPhone 实
 ├── .agents/skills/auto-pic/ # 对话一键生图转实况 Skill（/auto-pic，无需 API Key）
 ├── live-photo-maker/        # macOS 原生 Swift 桌面应用（支持视频与静态图 6 款模板）
 ├── make-live-photo/         # Python + AVFoundation 实况图转换工具 / Skill（图集或视频转 Live Photo）
+├── wallpaper-pack/          # 壁纸 SKU 打包器（一条图/视频 → iOS 实况对 + 安卓 mp4 + 静态多尺寸 + manifest）
 ├── templates/               # 共享场景底图模板库、分类配置与灵感池（随 Git 同步）
 ├── docs/                    # 需求文档（PRD）
 ├── input/                   # 本地输入素材目录（已加入 .gitignore）
@@ -63,4 +64,20 @@ python3 make-live-photo/scripts/make_live_photo.py \
   ```
   该脚本会同时链接到 `~/.gemini/config/skills/auto-pic`（Gemini/Antigravity）和 `~/.workbuddy/skills/auto-pic`（WorkBuddy）。安装后需重启/新开会话才能出现在 Skill 列表中。
 
-详细参数说明请参考 [`make-live-photo/README.zh-CN.md`](make-live-photo/README.zh-CN.md)、[`live-photo-maker/README.md`](live-photo-maker/README.md) 与 [`.agents/skills/auto-pic/SKILL.md`](.agents/skills/auto-pic/SKILL.md)。
+### 4. 壁纸 SKU 打包工具（`wallpaper-pack`）
+
+把一张图或一段视频打成可直接售卖的壁纸编号包（`<output-dir>/<sku>/`）：`ios/` 实况照片配对（jpg + mov，同 UUID + mebx）、`android/` 无声循环 mp4、`static/` 锁屏 / 主屏 / 平板静态壁纸、`preview/`、`manifest.json` 与买家 `使用说明.txt`，并自动校验实况标识与 mp4 规格。
+
+```bash
+# 图片输入（motion 模板）
+./wallpaper-pack/run_wallpaper_pack.sh \
+  --input input/canteen/01_canteen_211_lunch.jpg --sku 000252 --title "暖光雪雾" --motion steaming
+
+# 视频输入（AI 图生视频成片，自动居中裁成 3s 竖屏）
+./wallpaper-pack/run_wallpaper_pack.sh \
+  --input path/to/clip.mp4 --sku 000253 --title "雪球爱心"
+```
+
+产物默认写入已被忽略的 `output/wallpaper_packs/<sku>/`；参数、产物结构、iOS/Android 交付衔接与性能说明见 [`wallpaper-pack/README.md`](wallpaper-pack/README.md)。
+
+详细参数说明请参考 [`wallpaper-pack/README.md`](wallpaper-pack/README.md)、[`make-live-photo/README.zh-CN.md`](make-live-photo/README.zh-CN.md)、[`live-photo-maker/README.md`](live-photo-maker/README.md) 与 [`.agents/skills/auto-pic/SKILL.md`](.agents/skills/auto-pic/SKILL.md)。

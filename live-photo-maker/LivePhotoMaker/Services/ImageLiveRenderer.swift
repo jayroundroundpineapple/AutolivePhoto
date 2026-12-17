@@ -117,7 +117,8 @@ enum ImageLiveRenderer {
         duration: Double,
         settings: ExportSettings,
         colorGrade: ColorGrade,
-        autoFilterParams: [(name: String, params: [String: Any])]
+        autoFilterParams: [(name: String, params: [String: Any])],
+        progressOverride: Double? = nil
     ) throws -> CGImage {
         let rawCI = try loadOrientedCIImage(from: sourceURL)
         let targetSize = resolveTargetSize(sourceSize: rawCI.extent.size, resolution: settings.resolution)
@@ -129,7 +130,7 @@ enum ImageLiveRenderer {
             base: gradedBase,
             targetSize: targetSize,
             template: template,
-            progress: template.coverFraction,
+            progress: progressOverride ?? template.coverFraction,
             duration: duration,
             steamTile: steamTile
         )
@@ -149,6 +150,7 @@ enum ImageLiveRenderer {
         settings: ExportSettings,
         colorGrade: ColorGrade,
         autoFilterParams: [(name: String, params: [String: Any])],
+        bitrateOverride: Int? = nil,
         progressHandler: (@Sendable (Double) -> Void)? = nil
     ) async throws -> URL {
         let clampedDuration = min(max(duration, 1.0), 4.0)
@@ -178,7 +180,7 @@ enum ImageLiveRenderer {
             }
 
             let codecType: AVVideoCodecType = settings.codec == .hevc ? .hevc : .h264
-            let bitrate = resolvedBitrate(settings: settings, targetSize: targetSize)
+            let bitrate = bitrateOverride ?? resolvedBitrate(settings: settings, targetSize: targetSize)
             let videoSettings: [String: Any] = [
                 AVVideoCodecKey: codecType,
                 AVVideoWidthKey: width,

@@ -84,6 +84,28 @@ class LivePhotoCreator {
         return (pvtURL: pvtURL, imageURL: imageURL, videoURL: pairedVideoURL)
     }
 
+    /// Creates a flat Apple Live Photo pair (JPEG still + MOV video) stamped with a shared
+    /// content identifier (UUID) and `mebx` still-image-time timed-metadata track.
+    /// Returns the asset identifier used, so callers can persist it in manifests.
+    /// Intended for app / wallpaper-pack delivery, where the consumer writes both files
+    /// into Photos via `PHAssetCreationRequest` (`.photo` + `.pairedVideo`).
+    @discardableResult
+    func createLivePhotoPair(
+        coverImage: CGImage,
+        videoURL: URL,
+        jpegURL: URL,
+        movURL: URL,
+        coverOffset: Double = 0
+    ) async throws -> String {
+        let uuid = UUID().uuidString.uppercased()
+        try? FileManager.default.removeItem(at: jpegURL)
+        try writeImageWithContentIdentifier(cgImage: coverImage, uuid: uuid, asJPEG: true, to: jpegURL)
+        try? FileManager.default.removeItem(at: movURL)
+        try await writeVideoWithContentIdentifier(
+            sourceURL: videoURL, uuid: uuid, coverOffset: coverOffset, to: movURL)
+        return uuid
+    }
+
     /// Writes a CGImage as HEIC or JPEG with the Apple Content Identifier in MakerApple dictionary (key 17)
     /// and standard EXIF timestamps for reliable iOS Photos / AirDrop pairing.
     private func writeImageWithContentIdentifier(

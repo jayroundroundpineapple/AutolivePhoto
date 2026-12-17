@@ -7,6 +7,8 @@ REPO_ROOT="$(cd -P "$SCRIPT_DIR/../../../.." && pwd)"
 LPM_DIR="$REPO_ROOT/live-photo-maker/LivePhotoMaker"
 CACHE_DIR="${HOME}/.cache/autolivephoto"
 BIN_PATH="$CACHE_DIR/autolive_cli"
+HASH_FILE="$CACHE_DIR/autolive_src.sha256"
+BUILD_LOG="$CACHE_DIR/autolive_build.log"
 
 CLI_SRC="$SCRIPT_DIR/auto_live_cli.swift"
 CORE_SRCS=(
@@ -26,16 +28,11 @@ fi
 
 mkdir -p "$CACHE_DIR"
 
+# Rebuild only when source content actually changes (git pull / branch switches no longer force a rebuild).
+SRC_HASH="$(shasum -a 256 "$CLI_SRC" "${CORE_SRCS[@]}" | shasum -a 256 | awk '{print $1}')"
 needs_rebuild=0
-if [ ! -x "$BIN_PATH" ]; then
+if [ ! -x "$BIN_PATH" ] || [ ! -f "$HASH_FILE" ] || [ "$(cat "$HASH_FILE" 2>/dev/null || true)" != "$SRC_HASH" ]; then
   needs_rebuild=1
-else
-  for src in "$CLI_SRC" "${CORE_SRCS[@]}"; do
-    if [ "$src" -nt "$BIN_PATH" ]; then
-      needs_rebuild=1
-      break
-    fi
-  done
 fi
 
 if [ "$needs_rebuild" -eq 1 ]; then
@@ -63,12 +60,14 @@ EOF
     EXTRA_SWIFT_FLAGS+=(-vfsoverlay "$VFS_OVERLAY")
   fi
 
-  swiftc \
+  TMP_BIN="$CACHE_DIR/.autolive_cli.$$"
+  if ! swiftc \
     -sdk "$SDK" \
     -target "${ARCH}-apple-macos13.0" \
     -swift-version 5 \
     -parse-as-library \
     -O \
+    -suppress-warnings \
     "${EXTRA_SWIFT_FLAGS[@]}" \
     -framework AVFoundation \
     -framework Photos \
@@ -79,7 +78,15 @@ EOF
     -framework UniformTypeIdentifiers \
     "${CORE_SRCS[@]}" \
     "$CLI_SRC" \
-    -o "$BIN_PATH" >/dev/null
+    -o "$TMP_BIN" >"$BUILD_LOG" 2>&1; then
+    echo "error: failed to build autolive_cli (full log: $BUILD_LOG)" >&2
+    tail -n 40 "$BUILD_LOG" >&2 || true
+    rm -f "$TMP_BIN"
+    exit 1
+  fi
+  mv -f "$TMP_BIN" "$BIN_PATH"
+  printf '%s\n' "$SRC_HASH" > "$HASH_FILE"
+  rm -f "$BUILD_LOG"
 fi
 
 exec "$BIN_PATH" "$@"
