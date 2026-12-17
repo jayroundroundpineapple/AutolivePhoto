@@ -10,7 +10,7 @@ macOS 环境下用于将图片 / 视频转换为 **Apple Live Photo（iPhone 实
 ├── live-photo-maker/        # macOS 原生 Swift 桌面应用（支持视频与静态图 6 款模板）
 ├── make-live-photo/         # Python + AVFoundation 实况图转换工具 / Skill（图集或视频转 Live Photo）
 ├── wallpaper-pack/          # 壁纸 SKU 打包器（一条图/视频 → iOS 实况对 + 安卓 mp4 + 静态多尺寸 + manifest）
-├── live-wallpaper-ios/      # iOS 实况壁纸最小 App（真实实况预览 / 一键保存相册 / 锁屏 4 步引导，Xcode 工程）
+├── live-wallpaper-ios/      # iOS 实况壁纸 App（内置壁纸库 + 用自己照片本机生成实况 / 真实预览 / 一键保存相册 / 锁屏 4 步引导，Xcode 工程）
 ├── templates/               # 共享场景底图模板库、分类配置与灵感池（随 Git 同步）
 ├── docs/                    # 需求文档（PRD）
 ├── input/                   # 本地输入素材目录（已加入 .gitignore）
@@ -83,7 +83,7 @@ python3 make-live-photo/scripts/make_live_photo.py \
 
 ### 5. iOS 实况壁纸最小 App（`live-wallpaper-ios`）
 
-配合 `wallpaper-pack` 的 iOS 端最小闭环（Xcode 工程，iOS 17+）：自动发现包内编号包 → `PHLivePhotoView` 预览真实实况 → 仅申请「添加照片」权限把 `jpg + mov` 写入相册实况 → 保存成功弹出 4 步锁屏动态壁纸引导。无内购与网络请求。
+配合 `wallpaper-pack` 的 iOS 端最小闭环（Xcode 工程，iOS 17+）：内置编号壁纸库自动发现包内编号包 → `PHLivePhotoView` 预览真实实况 → 仅申请「添加照片」权限把 `jpg + mov` 写入相册实况 → 保存成功弹出 4 步锁屏动态壁纸引导。**v1.1 起支持「用自己的照片做动态壁纸」**：首页入口 → 系统选图 → 6 款镜头动效（手持呼吸 / 拉焦 / 热气 / 缓慢推近 / 暖阳 / 推近定格）→ 本机 CoreImage 渲染并封装实况配对 → 自动进入预览与保存，全程不联网、不上传照片。无内购与网络请求。
 
 ```bash
 # 首次：把 wallpaper-pack 产出的编号包同步进 App 资源（生成媒体留在 output/，不入库）

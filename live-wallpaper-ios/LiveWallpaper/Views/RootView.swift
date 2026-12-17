@@ -2,20 +2,21 @@ import SwiftUI
 import UIKit
 
 struct RootView: View {
-    private let packs: [WallpaperPack]
     private let phoneSize = CGSize(width: 214, height: 463)
 
+    @State private var packs: [WallpaperPack]
     @State private var selectedIndex = 0
     @State private var savingSku: String?
     @State private var savedSkus: Set<String> = []
-    @State private var savedSheetPack: WallpaperPack?
+    @State private var activeSheet: ActiveSheet?
     @State private var alertInfo: AlertInfo?
     #if DEBUG
     @State private var didAutoSave = false
+    @State private var didAutoOpenCreate = false
     #endif
 
     init(packs: [WallpaperPack] = WallpaperLibrary.loadBundledPacks()) {
-        self.packs = packs
+        _packs = State(initialValue: packs)
     }
 
     private var selectedPack: WallpaperPack? {
@@ -25,13 +26,14 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            if let pack = selectedPack {
-                WallpaperBackdrop(image: pack.stillImage)
+            WallpaperBackdrop(image: selectedPack?.stillImage)
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 18) {
-                        header
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 18) {
+                    header
+                    createEntryCard
 
+                    if let pack = selectedPack {
                         if packs.count > 1 {
                             packSelector
                         }
@@ -49,34 +51,50 @@ struct RootView: View {
                             .id("setupGuide")
 
                         privacyNote
+                    } else {
+                        emptyLibraryHint
+                        privacyNote
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 40)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .animation(.spring(response: 0.45, dampingFraction: 0.86), value: savedSkus)
-                #if DEBUG
-                .onAppear {
-                    guard ProcessInfo.processInfo.arguments.contains("-autosave"),
-                          !didAutoSave,
-                          let pack = selectedPack else { return }
-                    didAutoSave = true
-                    save(pack)
-                }
-                #endif
-                .id(pack.id)
-            } else {
-                emptyState
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 40)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .animation(.spring(response: 0.45, dampingFraction: 0.86), value: savedSkus)
+            #if DEBUG
+            .onAppear {
+                let args = ProcessInfo.processInfo.arguments
+                if (args.contains("-autogenerate") || args.contains("-opencreate")), !didAutoOpenCreate {
+                    didAutoOpenCreate = true
+                    activeSheet = .create
+                }
+                guard args.contains("-autosave"),
+                      !args.contains("-autogenerate"),
+                      !didAutoSave,
+                      let pack = selectedPack else { return }
+                didAutoSave = true
+                save(pack)
+            }
+            #endif
+            .id(selectedPack?.id ?? "empty")
         }
         .preferredColorScheme(.dark)
-        .sheet(item: $savedSheetPack) { pack in
-            SavedGuideSheet(pack: pack)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(32)
-                .presentationBackground(Color(red: 0.028, green: 0.032, blue: 0.06))
+        .sheet(item: $activeSheet) { sheet in
+            Group {
+                switch sheet {
+                case .saved(let pack):
+                    SavedGuideSheet(pack: pack)
+                case .create:
+                    CreateLivePhotoView { pack in
+                        handleCreated(pack)
+                    }
+                }
+            }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(32)
+            .presentationBackground(Color(red: 0.028, green: 0.032, blue: 0.06))
         }
         .alert(item: $alertInfo) { info in
             if info.showSettings {
@@ -141,6 +159,66 @@ struct RootView: View {
         .padding(.top, 4)
     }
 
+    private var createEntryCard: some View {
+        Button {
+            guard savingSku == nil else { return }
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            activeSheet = .create
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Theme.accentBright, Theme.accent, Theme.accentDeep],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 40, height: 40)
+                    Image(systemName: "photo.badge.plus")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(Color(red: 0.12, green: 0.085, blue: 0.03))
+                }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("用自己的照片做动态壁纸")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text("选图 + 镜头动效 · 本机生成实况，无需联网")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(Theme.secondaryText)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Theme.accent.opacity(0.85))
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 11)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Theme.accent.opacity(0.17), Theme.accentDeep.opacity(0.07)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Theme.accent.opacity(0.30), lineWidth: 0.9)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(savingSku != nil)
+        .accessibilityLabel("用自己的照片做动态壁纸")
+        .accessibilityHint("打开选图和镜头动效面板")
+    }
+
     private var packSelector: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -150,7 +228,7 @@ struct RootView: View {
                         selectPack(at: index)
                     } label: {
                         HStack(spacing: 6) {
-                            Text("No.\(pack.sku)")
+                            Text(pack.skuLabel)
                                 .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                                 .opacity(isSelected ? 0.55 : 0.45)
                             Text(pack.displayTitle)
@@ -185,7 +263,7 @@ struct RootView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(savingSku != nil)
-                    .accessibilityLabel("\(pack.displayTitle)，编号 \(pack.sku)")
+                    .accessibilityLabel("\(pack.displayTitle)，\(pack.isCustom ? "我的实况" : "编号 \(pack.sku)")")
                     .accessibilityAddTraits(isSelected ? AccessibilityTraits.isSelected : [])
                 }
             }
@@ -275,7 +353,7 @@ struct RootView: View {
                 Text(pack.displayTitle)
                     .font(.system(size: 27, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
-                Text("No.\(pack.sku)")
+                Text(pack.skuLabel)
                     .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 8)
@@ -372,7 +450,7 @@ struct RootView: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.tertiaryText)
                 .padding(.top, 1)
-            Text("仅申请「添加照片」权限，不读取、不上传你的相册内容")
+            Text("仅申请「添加照片」权限；选图使用系统照片选择器，不读取整个相册，也不上传你的照片")
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Theme.tertiaryText)
                 .multilineTextAlignment(.center)
@@ -382,38 +460,35 @@ struct RootView: View {
         .padding(.top, 2)
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 14) {
+    private var emptyLibraryHint: some View {
+        VStack(spacing: 12) {
             ZStack {
                 Circle()
                     .fill(Theme.accent.opacity(0.12))
-                    .frame(width: 78, height: 78)
+                    .frame(width: 66, height: 66)
                 Image(systemName: "photo.on.rectangle.angled")
-                    .font(.system(size: 32, weight: .medium))
+                    .font(.system(size: 26, weight: .medium))
                     .foregroundStyle(Theme.accent)
             }
-            Text("还没有壁纸素材")
-                .font(.system(size: 21, weight: .bold, design: .rounded))
+            Text("还没有内置壁纸素材")
+                .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-            Text("在项目根目录运行：\n./live-wallpaper-ios/scripts/sync_packs.sh\n把 wallpaper-pack 生成的编号包同步进来，重新编译即可看到壁纸。")
-                .font(.system(size: 13))
+            Text("点上面「用自己的照片做动态壁纸」直接选图生成；\n或在电脑运行 ./live-wallpaper-ios/scripts/sync_packs.sh 同步编号壁纸包后重新打包。")
+                .font(.system(size: 12.5))
                 .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .padding(.horizontal, 30)
+                .lineSpacing(3)
+                .padding(.horizontal, 16)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.vertical, 26)
+        .frame(maxWidth: .infinity)
         .background(
-            ZStack {
-                Color(red: 0.03, green: 0.035, blue: 0.065)
-                RadialGradient(
-                    colors: [Theme.accentDeep.opacity(0.20), .clear],
-                    center: .center,
-                    startRadius: 20,
-                    endRadius: 340
-                )
-            }
-            .ignoresSafeArea()
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(Theme.cardFill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .stroke(Theme.hairline, lineWidth: 0.8)
         )
     }
 
@@ -443,7 +518,7 @@ struct RootView: View {
                 savingSku = nil
                 // 先让按钮切换到“已保存”，再弹出 4 步引导。
                 try? await Task.sleep(nanoseconds: 220_000_000)
-                savedSheetPack = pack
+                activeSheet = .saved(pack)
             } catch let error as LivePhotoSaveError {
                 alertInfo = AlertInfo(
                     title: "无法保存到相册",
@@ -458,6 +533,24 @@ struct RootView: View {
                 )
             }
         }
+    }
+
+    /// 本机生成完成后：关闭选图面板，把新作品放到壁纸列表最前面并选中，直接进入现有预览/保存流程。
+    private func handleCreated(_ pack: WallpaperPack) {
+        activeSheet = nil
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.86)) {
+            packs.removeAll { $0.id == pack.id }
+            packs.insert(pack, at: 0)
+            selectedIndex = 0
+        }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-autosave") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                save(pack)
+            }
+        }
+        #endif
     }
 }
 
@@ -506,7 +599,7 @@ private struct SavedGuideSheet: View {
                             Text("已保存到「照片」")
                                 .font(.system(size: 22, weight: .bold, design: .rounded))
                                 .foregroundStyle(.white)
-                            Text("\(pack.displayTitle) · No.\(pack.sku)")
+                            Text("\(pack.displayTitle) · \(pack.skuLabel)")
                                 .font(.system(size: 13, weight: .semibold, design: .rounded))
                                 .foregroundStyle(Theme.accent)
                             Text("在「照片」的最近项目中找到它，按下面 4 步设为锁屏动态壁纸。")
@@ -526,7 +619,7 @@ private struct SavedGuideSheet: View {
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Theme.tertiaryText)
                             .padding(.top, 1)
-                        Text("仅申请「添加照片」权限，不读取、不上传你的相册内容")
+                        Text("仅申请「添加照片」权限；选图使用系统照片选择器，不读取整个相册，也不上传你的照片")
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(Theme.tertiaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -579,6 +672,18 @@ private struct SavedGuideSheet: View {
 }
 
 // MARK: - Supporting Views & Types
+
+private enum ActiveSheet: Identifiable {
+    case saved(WallpaperPack)
+    case create
+
+    var id: String {
+        switch self {
+        case .saved(let pack): return "saved-\(pack.id)"
+        case .create: return "create"
+        }
+    }
+}
 
 private struct AlertInfo: Identifiable {
     let id = UUID()

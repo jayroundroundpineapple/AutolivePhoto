@@ -12,9 +12,12 @@ struct WallpaperPack: Identifiable {
     let width: Int?
     let height: Int?
     let fps: Double?
+    /// 用户在本机用自己照片生成的实况壁纸（不来自包内编号壁纸库）。
+    var isCustom: Bool = false
 
     var id: String { sku }
-    var displayTitle: String { title.isEmpty ? "壁纸 \(sku)" : title }
+    var displayTitle: String { title.isEmpty ? (isCustom ? "我的实况" : "壁纸 \(sku)") : title }
+    var skuLabel: String { isCustom ? "我的实况" : "No.\(sku)" }
 
     var metaText: String {
         var parts: [String] = []
