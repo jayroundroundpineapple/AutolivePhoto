@@ -36,6 +36,8 @@ struct WallpaperPackOptions {
     var anchorX: Double = 0.5
     var anchorY: Double = 0.5
     var autoEnhance: Bool = false
+    /// Also emit `airdrop/<sku>.pvt` (JPG + MOV + metadata.plist) for AirDrop / Files → Photos.
+    var pvt: Bool = false
     var outputDir: String = FileManager.default.currentDirectoryPath + "/output/wallpaper_packs"
     var formats: Set<String> = WallpaperPackOptions.allFormats
 }
@@ -85,12 +87,15 @@ struct WallpaperPackCLI {
     OUTPUT
       --output-dir, -o <dir>    Pack root directory (default: ./output/wallpaper_packs)
       --formats <list>          all (default) or comma list of: ios,android,static
+      --pvt                     Also write airdrop/<sku>.pvt (Live Photo bundle for AirDrop /
+                                iOS Files → Photos); implies the iOS pair
       --help, -h                Show this help
 
     PACK LAYOUT (<output-dir>/<sku>/)
       manifest.json                 SKU metadata + verification checks
       使用说明.txt                   Buyer-facing setup guide (iOS + Android)
       ios/<sku>.jpg + .mov          Apple Live Photo pair (same UUID + mebx track)
+      airdrop/<sku>.pvt             Optional --pvt Live Photo bundle for iPhone import / AirDrop
       android/<sku>.mp4             H.264 MP4 (muted, faststart) for Android / HarmonyOS video wallpapers
       static/lockscreen_*.jpg       Static lock-screen wallpaper
       static/homescreen_*.jpg       Blurred home-screen wallpaper (icon friendly)
@@ -200,6 +205,8 @@ struct WallpaperPackCLI {
                 opts.anchorY = clamp01(value)
             case "--auto-enhance":
                 opts.autoEnhance = true
+            case "--pvt":
+                opts.pvt = true
             case "--output-dir", "-o":
                 opts.outputDir = try takeValue(flag)
             case "--formats":
@@ -260,7 +267,7 @@ struct WallpaperPackCLI {
         try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: workDir) }
 
-        let hasIOS = opts.formats.contains("ios")
+        let hasIOS = opts.formats.contains("ios") || opts.pvt
         let hasAndroid = opts.formats.contains("android")
         let hasStatic = opts.formats.contains("static")
 
@@ -392,6 +399,44 @@ struct WallpaperPackCLI {
             guard stillOK, movCheck.hasMetadataTrack, movCheck.identifierMatches else {
                 throw WallpaperPackError.verifyFailed("iOS Live Photo pair verification failed for SKU \(sku)")
             }
+        }
+
+        if opts.pvt {
+            // `ios/` 已经校验通过：同一 UUID + mebx 的 jpg/mov 直接组成 .pvt 包，
+            // 供 Finder 隔空投送或 iOS「文件」→「存储到照片」识别为一张实况照片。
+            guard let stillRel = files["ios_still"], let videoRel = files["ios_video"] else {
+                throw WallpaperPackError.verifyFailed("--pvt requires the iOS pair, but it was not generated")
+            }
+            let pvtDir = packDir
+                .appendingPathComponent("airdrop", isDirectory: true)
+                .appendingPathComponent("\(sku).pvt", isDirectory: true)
+            if fm.fileExists(atPath: pvtDir.path) { try fm.removeItem(at: pvtDir) }
+            try fm.createDirectory(at: pvtDir, withIntermediateDirectories: true)
+            try fm.copyItem(
+                at: packDir.appendingPathComponent(stillRel),
+                to: pvtDir.appendingPathComponent("\(sku).jpg")
+            )
+            try fm.copyItem(
+                at: packDir.appendingPathComponent(videoRel),
+                to: pvtDir.appendingPathComponent("\(sku).mov")
+            )
+            let pvtPlist = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0">
+            <dict>
+            \t<key>PFVideoComplementMetadataVersionKey</key>
+            \t<string>1</string>
+            </dict>
+            </plist>
+            """
+            try pvtPlist.write(
+                to: pvtDir.appendingPathComponent("metadata.plist"),
+                atomically: true,
+                encoding: .utf8
+            )
+            files["ios_pvt"] = relativePath(pvtDir)
+            checks["ios_pvt_ready"] = true
         }
 
         if hasAndroid {

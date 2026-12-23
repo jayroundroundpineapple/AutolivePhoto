@@ -55,6 +55,7 @@
 | `--anchor-y <0...1>` | 图片裁切垂直锚点，`0` 保留顶部、`1` 保留底部（默认 `0.5`） |
 | `--auto-enhance` | 仅图片输入：先用 CoreImage 自动校色再渲染（视频与静态图同步套用） |
 | `--formats <list>` | `all`（默认）或逗号组合：`ios,android,static` |
+| `--pvt` | 额外输出 `airdrop/<sku>.pvt`（jpg + mov + metadata.plist），供隔空投送 / iOS「文件」导入为实况；会同时强制生成 `ios/` 配对 |
 | `--output-dir, -o <dir>` | 输出根目录（默认 `./output/wallpaper_packs`） |
 | `--help, -h` | 查看帮助 |
 
@@ -67,6 +68,8 @@ output/wallpaper_packs/<sku>/
 ├── ios/
 │   ├── <sku>.jpg                     # 实况照片静态帧（MakerApple 17 = 内容标识）
 │   └── <sku>.mov                     # H.264 + mdta/com.apple.quicktime.still-image-time 轨道
+├── airdrop/                          # 仅 --pvt 时生成
+│   └── <sku>.pvt/                    # Live Photo 包：<sku>.jpg + <sku>.mov + metadata.plist
 ├── android/
 │   └── <sku>.mp4                     # H.264(avc1) · yuv420p · 无音轨 · faststart · 3s 循环
 ├── static/
@@ -115,7 +118,14 @@ output/wallpaper_packs/<sku>/
 
 将整个 `<sku>/` 目录（或其中的 `android/<sku>.mp4` + `static/` + `使用说明.txt`）上传网盘，下单后自动发货分享链接。Android / HarmonyOS 用户可直接用视频壁纸；iOS 用户需要把 `ios/` 下的实况对通过配套 App / 支持实况导入的工具写入相册（纯网盘无法自动完成）。
 
-**3）上架/存储建议**
+**3）无 App 时把实况送进 iPhone（--pvt，用于真机实测）**
+
+- 生成：加 `--pvt`，得到 `airdrop/<sku>.pvt/`（内含已配对的 `<sku>.jpg`、`<sku>.mov` 与 `metadata.plist`）。
+- 方式 A（隔空投送 `.pvt`）：Finder 里右键 `airdrop/<sku>.pvt` → 共享 → 隔空投送 → iPhone；到手后在「文件」里点开，或按文件名旁箭头选「存储到照片」，回「照片」确认带 LIVE 标志且长按会动。
+- 方式 B（Mac「照片」导入，最稳）：把 `ios/<sku>.jpg` 和 `ios/<sku>.mov` **一起**拖进 Mac「照片」App，出现一张实况后，隔空投送到 iPhone，或靠 iCloud 照片同步。只发单个 jpg / mov、或用「文件」分别保存，都不会在手机上变成实况。
+- 方式 C（兜底）：隔空投送 `android/<sku>.mp4` 到 iPhone，用 intoLive 等「视频转实况」App 的「动态壁纸」模式生成 1.8–3s 实况后再设为锁屏。
+
+**4）上架/存储建议**
 
 - 服务端只需存 `manifest.json` + `android/<sku>.mp4` + `static/*`（以及可选的 `ios/` 两个文件用于免转码交付），静态站 / 对象存储即可。
 - 素材版权：避免明星肖像、动漫 / 游戏 IP、品牌 Logo 直接商用；原创角色与自有系列更稳。生成的 `output/` 目录不入库（已在 `.gitignore`）。
